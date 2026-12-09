@@ -112,12 +112,11 @@ export function EmailCodeStep({
 
       {sent && (
         <>
-          <p className="muted small-text">
+          <p className="muted small-text one-line">
             {purpose === "PASSWORD_RESET" ? "가입된 이메일이라면 재설정 코드를 보냈어요." : "인증 코드를 보냈어요."}
             {canResend && !expired && (
               <>
                 {" "}
-                코드를 못 받았나요? 스팸함도 확인해 보시고,{" "}
                 <button type="button" className="inline-link" disabled={sending} onClick={() => send(true)}>
                   {sending ? "보내는 중…" : "다시 보내기"}
                 </button>

@@ -19,9 +19,6 @@ export function MyPage() {
   /** 로그아웃·탈퇴로 나가는 중이면 로그인 화면으로 보내지 않는다 (첫 화면으로 간다) */
   const leaving = useRef(false);
   const nicknameStatus = useNicknameStatus(editing ? nickname : "", member?.nickname);
-  const [hasKakao, setHasKakao] = useState(false);
-  /** 공용 PC: 브라우저의 카카오 로그인까지 끊기 */
-  const [kakaoAccountLogout, setKakaoAccountLogout] = useState(false);
 
   useEffect(() => {
     if (member === null && !leaving.current) router.replace("/login?next=/me");
@@ -112,47 +109,37 @@ export function MyPage() {
 
       {message && <p className={message.kind === "ok" ? "notice" : "error"}>{message.text}</p>}
 
-      <LoginMethodsSection onChange={(methods) => setHasKakao(methods.providers.includes("KAKAO"))} />
+      <LoginMethodsSection />
 
-      {hasKakao && (
-        <label className="check logout-option">
-          <input type="checkbox" checked={kakaoAccountLogout} onChange={(e) => setKakaoAccountLogout(e.target.checked)} />
-          <span>로그아웃할 때 카카오 계정에서도 로그아웃 (공용 PC라면 체크)</span>
-        </label>
-      )}
-
-      <ul className="menu">
-        <li>
-          <button
-            disabled={busy}
-            onClick={() =>
-              act(async () => {
-                leaving.current = true;
-                await signOut({ kakaoAccount: kakaoAccountLogout });
-                router.replace("/");
-              })
-            }
-          >
-            로그아웃
-          </button>
-        </li>
-        <li>
-          <button
-            className="danger"
-            disabled={busy}
-            onClick={() => {
-              if (!confirm("탈퇴할까요? 닉네임과 보드가 사라지고 되돌릴 수 없어요.")) return;
-              void act(async () => {
-                leaving.current = true;
-                await withdraw();
-                router.replace("/");
-              });
-            }}
-          >
-            탈퇴하기
-          </button>
-        </li>
-      </ul>
+      <div className="account-actions">
+        <button
+          className="button small outline"
+          disabled={busy}
+          onClick={() =>
+            act(async () => {
+              leaving.current = true;
+              await signOut();
+              router.replace("/");
+            })
+          }
+        >
+          로그아웃
+        </button>
+        <button
+          className="text-button"
+          disabled={busy}
+          onClick={() => {
+            if (!confirm("탈퇴할까요? 닉네임과 보드가 사라지고 되돌릴 수 없어요.")) return;
+            void act(async () => {
+              leaving.current = true;
+              await withdraw();
+              router.replace("/");
+            });
+          }}
+        >
+          탈퇴하기
+        </button>
+      </div>
     </section>
   );
 }

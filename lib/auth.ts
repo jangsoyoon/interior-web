@@ -166,6 +166,9 @@ export interface LoginMethods {
 export const loginMethods = () => api.get<LoginMethods>("/api/v1/me/login-methods");
 export const linkGoogle = (idToken: string, takeOver = false) =>
   api.post<LoginMethods>("/api/v1/me/login-methods/google", { idToken, takeOver });
+
+/** 방금 충돌한 연결(서버 세션에 5분 보관)을 이 계정으로 옮긴다. 다시 로그인하지 않는다 */
+export const takeOverPendingLink = () => api.post<LoginMethods>("/api/v1/me/login-methods/pending/take-over");
 export const unlinkProvider = (provider: "kakao" | "google") =>
   api.delete<LoginMethods>(`/api/v1/me/login-methods/${provider}`);
 export const addEmailLogin = (verificationId: string, email: string, password: string) =>

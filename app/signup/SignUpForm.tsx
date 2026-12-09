@@ -102,8 +102,11 @@ export function SignUpForm() {
       )}
 
       {error && <p className="error center">{error}</p>}
-      <p className="muted center small-text">
-        이미 계정이 있나요? <Link href={`/login?next=${encodeURIComponent(next)}`} className="link">로그인</Link>
+      <p className="muted small-text center-row">
+        이미 계정이 있나요?
+        <Link href={`/login?next=${encodeURIComponent(next)}`} className="link">
+          로그인
+        </Link>
       </p>
     </section>
   );
