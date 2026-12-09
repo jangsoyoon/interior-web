@@ -1,0 +1,8 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+.DS_Store
+# 로컬 설정 (구글 클라이언트 ID 등). .env.example 만 커밋한다
+.env*.local
+.env

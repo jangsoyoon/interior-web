@@ -1,0 +1,502 @@
+/* 룸메이트 색 (발표 자료·앱과 같은 팔레트) */
+:root {
+  --ink: #2a1b19;
+  --text: #4a2e2b;
+  --soft: #75625f;
+  --line: #eadcd5;
+  --paper: #fbf8f6;
+  --cream: #f8ece6;
+  --red: #c0403a;
+  --red-dark: #9e302b;
+  --mint: #a8d4c2;
+  --mint-deep: #2f6f5a;
+  --mint-soft: #e3f3ec;
+  --radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+/* ── 머리 ── */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(251, 248, 246, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.header-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.header-nav {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.logo-word {
+  font-weight: 900;
+  color: var(--red);
+  letter-spacing: -0.02em;
+}
+
+.main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 20px 80px;
+}
+
+/* ── 첫 화면 ── */
+.hero {
+  text-align: center;
+  padding: 64px 0 40px;
+}
+.hero h1 {
+  font-size: clamp(28px, 5vw, 44px);
+  line-height: 1.35;
+  color: var(--ink);
+  margin: 20px 0 12px;
+  font-weight: 900;
+}
+.lead {
+  font-size: 17px;
+  color: var(--soft);
+  max-width: 520px;
+  margin: 0 auto;
+  line-height: 1.7;
+}
+.actions {
+  margin-top: 28px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* ── 버튼 ── */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--red);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.button:hover {
+  background: var(--red-dark);
+}
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.button.small {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.button.wide {
+  width: 100%;
+  max-width: 320px;
+}
+.button.outline {
+  background: #fff;
+  color: var(--text);
+  border-color: var(--line);
+}
+.button.outline:hover {
+  background: var(--cream);
+}
+.button.ghost {
+  background: transparent;
+  color: var(--soft);
+}
+.button.kakao {
+  background: #fee500;
+  color: rgba(0, 0, 0, 0.85);
+}
+.button.kakao:hover {
+  background: #f5dc00;
+}
+.chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--cream);
+  font-weight: 500;
+  font-size: 14px;
+}
+/* 간편 로그인 아래 작은 안내: "다른 카카오 계정을 쓰려면 계정 바꾸기" */
+.switch-account {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--soft);
+}
+.switch-account button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+}
+.switch-account button:hover {
+  color: var(--red);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link {
+  margin-left: 10px;
+  border: 0;
+  background: none;
+  color: var(--red);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* ── 카드·폼 ── */
+.panel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 36px 32px;
+}
+.panel.narrow {
+  max-width: 440px;
+  margin: 24px auto;
+}
+.title {
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--ink);
+  margin: 16px 0 6px;
+}
+.center {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.muted {
+  color: var(--soft);
+}
+.small-text {
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+.google-box {
+  min-height: 44px;
+}
+.error {
+  color: var(--red-dark);
+  font-size: 14px;
+  margin-top: 16px;
+}
+.notice {
+  color: var(--mint-deep);
+  background: var(--mint-soft);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--soft);
+  font-size: 12px;
+  margin: 32px 0 14px;
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+.dev-login {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.field {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--soft);
+}
+input {
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  background: #fff;
+}
+input:focus {
+  outline: 2px solid var(--mint);
+  border-color: transparent;
+}
+
+/* ── 마이페이지 ── */
+.profile {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  background: var(--cream);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin: 20px 0;
+}
+.avatar {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 20px;
+  color: var(--red);
+}
+.profile-body {
+  flex: 1;
+  min-width: 0;
+}
+.nickname {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.inline-form {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.inline-form input {
+  flex: 1;
+  min-width: 140px;
+}
+.menu {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  border-top: 1px solid var(--line);
+}
+.menu li {
+  border-bottom: 1px solid var(--line);
+}
+.menu button {
+  width: 100%;
+  text-align: left;
+  padding: 16px 4px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+}
+.menu button:hover {
+  color: var(--red);
+}
+.menu button.danger {
+  color: var(--soft);
+}
+
+/* ── 가입·로그인 폼 ── */
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 20px;
+}
+.form .field,
+.form .button.wide {
+  max-width: none;
+}
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+.input-row input {
+  flex: 1;
+  min-width: 0;
+}
+.center-row {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  align-items: center;
+}
+.center-row .link {
+  margin: 0;
+}
+.stack.tight {
+  margin-top: 0;
+  gap: 10px;
+}
+.steps {
+  display: flex;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--soft);
+}
+.steps li {
+  flex: 1;
+  text-align: center;
+  padding: 8px;
+  border-radius: 999px;
+  background: var(--paper);
+}
+.steps li.current {
+  background: var(--cream);
+  color: var(--red);
+  font-weight: 700;
+}
+.steps li.done {
+  color: var(--mint-deep);
+}
+.consent {
+  background: var(--paper);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+.consent ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--soft);
+  line-height: 1.7;
+}
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 14px;
+  cursor: pointer;
+}
+.check input {
+  height: auto;
+  margin-top: 3px;
+}
+
+/* ── 로그인 방법 ── */
+.section-title {
+  font-size: 16px;
+  color: var(--ink);
+  margin: 28px 0 8px;
+}
+.methods {
+  margin-bottom: 20px;
+}
+.method {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.method p {
+  margin: 2px 0 0;
+}
+.logout-option {
+  margin: 0 0 12px;
+  color: var(--soft);
+}
+
+/* 인증 코드 유효 시간 */
+.field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.timer {
+  font-variant-numeric: tabular-nums;
+  color: var(--red);
+  font-weight: 500;
+}
+.timer.expired {
+  color: var(--soft);
+}
+
+/* 입력칸 아래 안내 (닉네임 중복 확인 등) */
+.hint {
+  font-size: 12px;
+  color: var(--soft);
+  width: 100%;
+}
+.hint.ok {
+  color: var(--mint-deep);
+}
+.hint.bad {
+  color: var(--red-dark);
+}
+
+/* 문장 속 작은 링크 버튼 (다시 보내기 등) */
+.inline-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--red);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.inline-link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { Noto_Sans_KR } from "next/font/google";
+import { Header } from "@/components/Header";
+import { SessionProvider } from "@/lib/session";
+import "./globals.css";
+
+const noto = Noto_Sans_KR({ weight: ["400", "500", "700", "900"], display: "swap", preload: false });
+
+export const metadata: Metadata = {
+  title: { default: "룸메이트", template: "%s · 룸메이트" },
+  description: "우리 집 사진 한 장이면 어울리는 가구 세트를 골라 드려요",
+  openGraph: {
+    title: "룸메이트",
+    description: "우리 집 사진 한 장이면 어울리는 가구 세트를 골라 드려요",
+    type: "website",
+    locale: "ko_KR",
+  },
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="ko">
+      <body className={noto.className}>
+        <SessionProvider>
+          <Header />
+          <main className="main">{children}</main>
+        </SessionProvider>
+      </body>
+    </html>
+  );
+}
