@@ -30,8 +30,11 @@ const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
 export function GoogleButton({
   onCredential,
   text = "continue_with",
+  width = 320,
 }: {
   onCredential: (idToken: string) => void;
+  /** 버튼 너비(px). 구글 버튼은 200~400 */
+  width?: number;
   /** 버튼 문구: continue_with(로그인), signin(연결) 등 */
   text?: string;
 }) {
@@ -56,10 +59,10 @@ export function GoogleButton({
       size: "large",
       shape: "pill",
       text,
-      width: 320,
+      width,
       locale: "ko",
     });
-  }, [loaded, text]);
+  }, [loaded, text, width]);
 
   if (!clientId) {
     return (

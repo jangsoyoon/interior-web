@@ -10,6 +10,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string | null,
     message: string,
+    /** 서버가 함께 준 값 (예: 계정 연결 충돌의 otherNickname) */
+    readonly details: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -44,11 +46,12 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const text = await response.text();
   const data = text ? safeJson(text) : null;
   if (!response.ok) {
-    const problem = (data ?? {}) as { detail?: string; title?: string; code?: string };
+    const problem = (data ?? {}) as { detail?: string; title?: string; code?: string } & Record<string, unknown>;
     throw new ApiError(
       response.status,
       problem.code ?? null,
       problem.detail ?? problem.title ?? `요청을 처리하지 못했어요 (${response.status})`,
+      problem,
     );
   }
   return data as T;

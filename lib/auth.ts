@@ -1,4 +1,4 @@
-import { api, query } from "./api";
+import { api, ApiError, query } from "./api";
 import type { Member } from "./types";
 
 /**
@@ -12,8 +12,43 @@ const KAKAO_STATE = "roomate.kakao.state";
 const KAKAO_INTENT = "roomate.kakao.intent";
 const AFTER_LOGIN = "roomate.afterLogin";
 
-/** login: 카카오로 로그인, link: 로그인한 회원에 카카오 연결 (마이페이지) */
-export type KakaoIntent = "login" | "link";
+/** login: 카카오로 로그인, link: 로그인한 회원에 카카오 연결, takeover: 다른 계정에 붙은 카카오를 이 계정으로 옮기기 */
+export type KakaoIntent = "login" | "link" | "takeover";
+
+const LINK_CONFLICT = "roomate.linkConflict";
+
+/** 계정 연결 충돌: 이 로그인이 다른 회원(otherNickname)에 연결돼 있음 */
+export interface LinkConflict {
+  provider: "kakao" | "google";
+  otherNickname: string;
+  /** 옮겨도 그 계정이 남는지 (false 면 그 계정은 탈퇴 처리) */
+  otherKeepsAccount: boolean;
+  /** 구글은 받은 ID 토큰으로 바로 다시 보낼 수 있다. 카카오는 코드가 일회용이라 다시 로그인 */
+  idToken?: string;
+}
+
+export const LINK_CONFLICT_CODE = "MEM-409-002";
+
+export function conflictFrom(e: unknown, provider: LinkConflict["provider"], idToken?: string): LinkConflict | null {
+  if (!(e instanceof ApiError) || e.code !== LINK_CONFLICT_CODE) return null;
+  return {
+    provider,
+    otherNickname: String(e.details.otherNickname ?? ""),
+    otherKeepsAccount: e.details.otherKeepsAccount === true,
+    idToken,
+  };
+}
+
+/** 카카오 콜백에서 난 충돌을 마이페이지로 넘긴다 (주소에 남기지 않게 sessionStorage) */
+export function saveLinkConflict(conflict: LinkConflict) {
+  sessionStorage.setItem(LINK_CONFLICT, JSON.stringify(conflict));
+}
+
+export function takeLinkConflict(): LinkConflict | null {
+  const raw = sessionStorage.getItem(LINK_CONFLICT);
+  sessionStorage.removeItem(LINK_CONFLICT);
+  return raw ? (JSON.parse(raw) as LinkConflict) : null;
+}
 
 export const kakaoRedirectUri = () => `${window.location.origin}/auth/kakao/callback`;
 
@@ -51,8 +86,14 @@ export async function finishKakao(code: string, state: string | null): Promise<{
     throw new Error("로그인 요청을 확인할 수 없어요. 다시 시도해 주세요");
   }
   const body = { code, redirectUri: kakaoRedirectUri() };
-  if (intent === "link") {
-    await api.post<LoginMethods>("/api/v1/me/login-methods/kakao", body);
+  if (intent === "link" || intent === "takeover") {
+    try {
+      await api.post<LoginMethods>("/api/v1/me/login-methods/kakao", { ...body, takeOver: intent === "takeover" });
+    } catch (e) {
+      const conflict = conflictFrom(e, "kakao");
+      if (!conflict) throw e;
+      saveLinkConflict(conflict); // 마이페이지가 "옮길까요?"를 묻는다
+    }
     return { member: null, next };
   }
   return { member: await api.post<Member>("/api/v1/auth/web/kakao", body), next };
@@ -123,7 +164,8 @@ export interface LoginMethods {
 }
 
 export const loginMethods = () => api.get<LoginMethods>("/api/v1/me/login-methods");
-export const linkGoogle = (idToken: string) => api.post<LoginMethods>("/api/v1/me/login-methods/google", { idToken });
+export const linkGoogle = (idToken: string, takeOver = false) =>
+  api.post<LoginMethods>("/api/v1/me/login-methods/google", { idToken, takeOver });
 export const unlinkProvider = (provider: "kakao" | "google") =>
   api.delete<LoginMethods>(`/api/v1/me/login-methods/${provider}`);
 export const addEmailLogin = (verificationId: string, email: string, password: string) =>

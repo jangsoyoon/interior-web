@@ -5,7 +5,10 @@ import { EmailCodeStep } from "@/components/EmailCodeStep";
 import { GoogleButton } from "@/components/GoogleButton";
 import {
   addEmailLogin,
+  conflictFrom,
   linkGoogle,
+  takeLinkConflict,
+  type LinkConflict,
   loginMethods,
   passwordProblem,
   startKakaoLogin,
@@ -22,6 +25,8 @@ export function LoginMethodsSection({ onChange }: { onChange?: (methods: LoginMe
   const [addingEmail, setAddingEmail] = useState<{ email: string; verificationId: string } | "code" | null>(null);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  /** 연결하려는 로그인이 다른 계정에 붙어 있을 때: "이 계정으로 옮길까요?" */
+  const [conflict, setConflict] = useState<LinkConflict | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   const apply = useCallback(
@@ -34,7 +39,34 @@ export function LoginMethodsSection({ onChange }: { onChange?: (methods: LoginMe
 
   useEffect(() => {
     loginMethods().then(apply, () => setMessage({ kind: "error", text: "로그인 방법을 불러오지 못했어요" }));
+    setConflict(takeLinkConflict()); // 카카오 연결에서 돌아왔는데 충돌이 났으면
   }, [apply]);
+
+  async function linkGoogleOrAsk(idToken: string) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      apply(await linkGoogle(idToken));
+      setMessage({ kind: "ok", text: "구글을 연결했어요" });
+    } catch (e) {
+      const found = conflictFrom(e, "google", idToken);
+      if (found) setConflict(found);
+      else setMessage({ kind: "error", text: e instanceof Error ? e.message : "연결하지 못했어요" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** 다른 계정에 붙은 로그인을 이 계정으로 옮긴다. 구글은 받은 토큰으로 바로, 카카오는 다시 로그인해서 */
+  function takeOver(found: LinkConflict) {
+    setConflict(null);
+    if (found.provider === "google" && found.idToken) {
+      const token = found.idToken;
+      void act(() => linkGoogle(token, true), "구글을 이 계정으로 옮겼어요");
+    } else {
+      void act(() => startKakaoLogin("/me", true, "takeover"), "");
+    }
+  }
 
   async function act(work: () => Promise<LoginMethods | void>, ok: string) {
     setBusy(true);
@@ -126,9 +158,32 @@ export function LoginMethodsSection({ onChange }: { onChange?: (methods: LoginMe
             연결 끊기
           </button>
         ) : (
-          <GoogleButton text="signin" onCredential={(idToken) => act(() => linkGoogle(idToken), "구글을 연결했어요")} />
+          <GoogleButton text="signin" width={220} onCredential={(idToken) => void linkGoogleOrAsk(idToken)} />
         )}
       </div>
+
+      {conflict && (
+        <div className="confirm-box" role="alertdialog" aria-live="polite">
+          <p>
+            이 {conflict.provider === "kakao" ? "카카오" : "구글"} 계정은 다른 룸메이트 계정
+            {conflict.otherNickname && <strong> {conflict.otherNickname}</strong>}에 연결돼 있어요. 이 계정으로 옮길까요?
+          </p>
+          <p className="muted small-text">
+            {conflict.otherKeepsAccount
+              ? "그 계정은 다른 로그인 방법으로 계속 쓸 수 있어요."
+              : "옮기면 그 계정은 로그인할 방법이 없어져 탈퇴 처리되고, 그 계정의 보드도 사라져요."}
+            {conflict.provider === "kakao" && " 카카오 로그인을 한 번 더 거쳐요."}
+          </p>
+          <div className="confirm-actions">
+            <button className="button small ghost" onClick={() => setConflict(null)}>
+              취소
+            </button>
+            <button className="button small" disabled={busy} onClick={() => takeOver(conflict)}>
+              이 계정으로 옮기기
+            </button>
+          </div>
+        </div>
+      )}
 
       {message && message.text && <p className={message.kind === "ok" ? "notice" : "error"}>{message.text}</p>}
     </div>
