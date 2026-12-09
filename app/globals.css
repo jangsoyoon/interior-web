@@ -613,3 +613,573 @@ input:focus {
 .dropdown-item:hover {
   background: var(--paper);
 }
+
+/* ── 사진으로 시작 ── */
+.start {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.start .title {
+  font-size: 28px;
+}
+.start-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 24px 0;
+}
+@media (max-width: 640px) {
+  .start-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.drop {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.drop:hover,
+.drop.dragging {
+  border-color: var(--mint);
+  background: var(--mint-soft);
+}
+.drop-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  padding: 16px;
+}
+/* 미리보기는 사진 전체가 보이게 (잘려 보이면 잘린 채로 올라가는 것처럼 오해한다). 남는 칸은 크림색 */
+.drop-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--cream);
+}
+.drop-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(42, 27, 25, 0.65);
+  color: #fff;
+  cursor: pointer;
+}
+.field-block {
+  margin-bottom: 20px;
+}
+.field-title {
+  margin: 0 0 8px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip-option {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.chip-option.on {
+  border-color: var(--red);
+  background: var(--cream);
+  color: var(--red);
+  font-weight: 700;
+}
+.button.wide-lg {
+  width: 100%;
+  height: 52px;
+  font-size: 16px;
+}
+
+/* ── 분석 대기 ── */
+.spinner {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 4px solid var(--cream);
+  border-top-color: var(--red);
+  animation: spin 0.9s linear infinite;
+  margin: 8px auto 4px;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.title-sm {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 12px 0 4px;
+}
+
+/* ── 분석 결과 ── */
+.room-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) 1fr;
+  gap: 24px;
+  align-items: start;
+  margin-bottom: 32px;
+}
+@media (max-width: 760px) {
+  .room-summary {
+    grid-template-columns: 1fr;
+  }
+}
+.room-photo {
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--cream);
+}
+.room-photo img {
+  display: block;
+  width: 100%;
+}
+.room-box {
+  position: absolute;
+  border: 2px solid rgba(168, 212, 194, 0.95);
+  border-radius: 6px;
+}
+.room-box em {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  padding: 1px 6px;
+  border-radius: 6px 0 6px 0;
+  background: rgba(47, 111, 90, 0.9);
+  color: #fff;
+  font-style: normal;
+  font-size: 11px;
+}
+.room-read {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--red);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tag {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--cream);
+  font-size: 12px;
+  color: var(--text);
+}
+.tag.mint {
+  background: var(--mint-soft);
+  color: var(--mint-deep);
+}
+.link-plain {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link-plain:hover {
+  color: var(--red);
+}
+.room-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.room-controls .title {
+  margin: 0;
+}
+
+/* 탭 */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 20px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.tab {
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--soft);
+  cursor: pointer;
+  margin-bottom: -1px;
+}
+.tab.on {
+  color: var(--red);
+  border-bottom-color: var(--red);
+  font-weight: 700;
+}
+.tab:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 상품 카드 */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 16px 0 24px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.card.highlight {
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+}
+.card-image {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 12px;
+}
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  flex: 1;
+}
+.card-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.card-reason {
+  margin: 0;
+  font-size: 12px;
+  color: var(--soft);
+  line-height: 1.5;
+}
+.card-actions {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* .link-plain 의 font: inherit 가 작은 글씨를 덮지 않게 */
+.link-plain.small-text {
+  font-size: 13px;
+}
+.room-read .link-plain {
+  align-self: flex-start;
+}
+
+/* ── 분석 결과 요약 (사진 + 읽은 것) ── */
+.room-summary {
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+}
+.room-photos {
+  display: grid;
+  gap: 10px;
+}
+.room-photos figure {
+  margin: 0;
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--cream);
+}
+.room-photos img {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+}
+.room-photos figcaption {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(42, 27, 25, 0.6);
+  color: #fff;
+  font-size: 12px;
+}
+.read-list {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.read-list > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.read-list dt {
+  font-size: 13px;
+  color: var(--soft);
+}
+.read-list dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+@media (max-width: 760px) {
+  .room-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── 결과 위쪽 스토리보드: 내 방 사진 ››› 추구미 (+ 찾을 가구) ── */
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas:
+    "room-label . mood-label"
+    "room arrow mood"
+    ". . hint"
+    ". . picks";
+  column-gap: 20px;
+  row-gap: 10px;
+  margin-bottom: 40px;
+}
+.flow-room-label {
+  grid-area: room-label;
+}
+.flow-mood-label {
+  grid-area: mood-label;
+}
+.flow-room {
+  grid-area: room;
+}
+.flow-mood {
+  grid-area: mood;
+}
+.flow-arrow {
+  grid-area: arrow;
+  align-self: center;
+  display: flex;
+  gap: 2px;
+  font-size: 36px;
+  font-weight: 300;
+  color: var(--red);
+}
+.flow-picks {
+  grid-area: picks;
+}
+.flow-hint {
+  grid-area: hint;
+  margin: 0;
+  font-size: 13px;
+  color: var(--soft);
+}
+.flow-label {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+.flow-frame img,
+.flow-empty {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
+  background: var(--cream);
+  object-fit: contain;
+}
+.flow-empty {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--soft);
+  border: 2px dashed var(--line);
+  background: #fff;
+}
+.flow-empty .tags {
+  justify-content: center;
+}
+.flow-arrow span:nth-child(1) {
+  opacity: 0.35;
+}
+.flow-arrow span:nth-child(2) {
+  opacity: 0.65;
+}
+
+/* 추구미에서 찾을 가구: + 침대 / ✓ 침대 */
+.flow-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  border: 1px dashed var(--line);
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.pick:hover {
+  border-color: var(--red);
+}
+.pick-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--red);
+  font-weight: 700;
+  line-height: 1;
+}
+.pick.on {
+  border-style: solid;
+  border-color: var(--red);
+  background: var(--red);
+  color: #fff;
+  font-weight: 700;
+}
+.pick.on .pick-mark {
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+
+@media (max-width: 640px) {
+  .flow {
+    grid-template-columns: 1fr;
+    grid-template-areas: "room-label" "room" "arrow" "mood-label" "mood" "hint" "picks";
+  }
+  .flow-arrow {
+    transform: rotate(90deg);
+    justify-self: center;
+  }
+}
+
+/* 추구미 사진 위 가구 점: + (누르면 ✓). 이름은 마우스를 올리거나 골랐을 때만 */
+.mood-photo {
+  position: relative;
+}
+.spot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+}
+.spot-dot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--red);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45), 0 2px 8px rgba(42, 27, 25, 0.3);
+  transition: transform 0.15s, background 0.15s;
+}
+.spot:hover .spot-dot {
+  transform: scale(1.12);
+}
+.spot.on .spot-dot {
+  background: var(--red);
+  color: #fff;
+  font-size: 14px;
+}
+/* 이름표는 점 오른쪽에 붙지만, 점의 위치(가운데)는 흔들리지 않게 띄워 둔다 */
+.spot-name {
+  position: absolute;
+  left: calc(100% + 6px);
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(42, 27, 25, 0.75);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.spot:hover .spot-name,
+.spot:focus-visible .spot-name,
+.spot.on .spot-name {
+  opacity: 1;
+}
+.spot.on .spot-name {
+  background: var(--red);
+}

@@ -19,8 +19,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko">
-      <body className={noto.className}>
+    // 확장 프로그램이 html·body 에 속성을 끼워 넣어도 hydration 경고를 내지 않게 (이 태그 자신의 속성만 해당, 안쪽 태그는 아님)
+    <html lang="ko" suppressHydrationWarning>
+      <body className={noto.className} suppressHydrationWarning>
         <SessionProvider>
           <Header />
           <main className="main">{children}</main>

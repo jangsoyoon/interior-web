@@ -65,7 +65,28 @@ function safeJson(text: string): unknown {
   }
 }
 
+/** 사진 같은 파일 업로드 (multipart). Content-Type 은 브라우저가 경계값과 함께 정한다 */
+async function upload<T>(path: string, form: FormData): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  const token = csrfToken();
+  if (token) headers["X-XSRF-TOKEN"] = token;
+  let response: Response;
+  try {
+    response = await fetch(path, { method: "POST", headers, body: form, credentials: "same-origin" });
+  } catch {
+    throw new ApiError(0, null, "서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요");
+  }
+  const text = await response.text();
+  const data = text ? safeJson(text) : null;
+  if (!response.ok) {
+    const problem = (data ?? {}) as { detail?: string; title?: string; code?: string } & Record<string, unknown>;
+    throw new ApiError(response.status, problem.code ?? null, problem.detail ?? problem.title ?? "올리지 못했어요", problem);
+  }
+  return data as T;
+}
+
 export const api = {
+  upload,
   get: <T>(path: string) => request<T>("GET", path),
   post: <T>(path: string, body?: unknown) => request<T>("POST", path, body),
   patch: <T>(path: string, body: unknown) => request<T>("PATCH", path, body),

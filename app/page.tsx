@@ -15,8 +15,8 @@ export default function HomePage() {
         방 사진을 올리면 분위기와 가구를 읽고, 함께 두기 좋은 가구 세트를 같은 가격대로도 추천해요.
       </p>
       <div className="actions">
-        <Link href="/login?next=/" className="button">
-          시작하기
+        <Link href="/start" className="button">
+          사진으로 시작하기
         </Link>
       </div>
     </section>
