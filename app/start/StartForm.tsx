@@ -102,7 +102,7 @@ function PhotoDrop({
 
   return (
     <div
-      className={dragging ? "drop dragging" : "drop"}
+      className={["drop", dragging && "dragging", preview && "filled"].filter(Boolean).join(" ")}
       onDragOver={(e) => {
         e.preventDefault();
         setDragging(true);

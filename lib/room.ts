@@ -28,6 +28,8 @@ export interface RoomAnalysis {
   status: AnalysisStatus;
   profile: RoomProfile | null;
   failureReason: string | null;
+  /** 분위기(추구미) 사진을 함께 올렸는지 */
+  hasMoodPhoto?: boolean;
 }
 
 export type PriceTier = "BUDGET" | "MID_RANGE" | "PREMIUM" | "LUXURY";
@@ -76,15 +78,71 @@ export function requestAnalysis(room: File, mood?: File | null): Promise<RoomAna
 
 export const getAnalysis = (id: string) => api.get<RoomAnalysis>(`/api/v1/room-analyses/${encodeURIComponent(id)}`);
 
-/** fromMood: 추구미 사진 속 가구를 따를 품목 (영문 품목명). 나머지 품목은 내 방 가구에 맞춘다 */
-export const getRoomSet = (id: string, roomFor: RoomFor, fromMood: string[] = [], center?: string) =>
+/** centerProduct: 사용자가 고른 중심 상품. 주면 그 상품을 중심으로 세트를 만든다 */
+export const getRoomSet = (id: string, roomFor: RoomFor, centerProduct?: string) =>
   api.get<RoomSet>(
     `/api/v1/room-analyses/${encodeURIComponent(id)}/set?${query({
       roomFor,
-      ...(center ? { center } : {}),
-      ...(fromMood.length > 0 ? { fromMood: fromMood.join(",") } : {}),
+      ...(centerProduct ? { centerProduct } : {}),
     })}`,
   );
+
+export interface CategoryItems {
+  category: string;
+  items: Item[];
+}
+
+/** 추구미 사진 속 그 품목 가구와 닮은 상품 (닮은 순) */
+export const similarToMoodPiece = (id: string, category: string, roomFor: RoomFor) =>
+  api.get<CategoryItems>(
+    `/api/v1/room-analyses/${encodeURIComponent(id)}/mood-pieces/similar?${query({ category, roomFor, limit: "12" })}`,
+  );
+
+/** 내 방에 어울리는 그 품목 상품 (어울리는 순) */
+export const recommendForRoom = (id: string, category: string, roomFor: RoomFor) =>
+  api.get<CategoryItems>(
+    `/api/v1/room-analyses/${encodeURIComponent(id)}/recommendations?${query({ category, roomFor, limit: "12" })}`,
+  );
+
+/** 함께 둘 품목이 정해진 품목 (중심 가구로 고를 수 있는 품목) */
+export const anchorCategories = () => api.get<string[]>("/api/v1/categories/anchors");
+
+// ── 상품 상세 ──
+
+export interface ProductDetail {
+  itemId: string;
+  name: string;
+  category: string;
+  imageUrl: string | null;
+  ratingCount: number;
+  priceTier: PriceTier | null;
+  brand: string | null;
+  styles: string[];
+  colors: string[];
+  materials: string[];
+  finishes: string[];
+  audience: "ADULT" | "KIDS" | "BABY";
+}
+
+export const getProduct = (itemId: string) => api.get<ProductDetail>(`/api/v1/products/${encodeURIComponent(itemId)}`);
+
+interface Recommendation {
+  recommendationId: string;
+  groups: { category: string; items: Item[] }[];
+}
+
+/** 방 사진 없이 상품만으로: 이 상품과 함께 둘 품목마다 어울리는 상품 */
+export const recommendWith = (anchorItemId: string, roomFor: RoomFor) =>
+  api.post<Recommendation>("/api/v1/recommendations", { anchorItemId, topN: 4, roomFor });
+
+/** 상품 상세 주소. 방 분석에서 들어왔으면 그 방 기준으로 어울리는 조합을 보여 준다 */
+export function productHref(itemId: string, room?: string, roomFor?: RoomFor) {
+  const q = new URLSearchParams();
+  if (room) q.set("room", room);
+  if (roomFor && roomFor !== "adult") q.set("for", roomFor);
+  const s = q.toString();
+  return `/products/${encodeURIComponent(itemId)}${s ? `?${s}` : ""}`;
+}
 
 // ── 보드에 담기 ──
 
@@ -95,7 +153,7 @@ interface BoardSummary {
 }
 
 /** 첫 "우리 집" 보드에 담는다. 없으면 만든다. @return 담은 보드 이름 */
-export async function saveToHomeBoard(itemId: string, analysisId: string): Promise<string> {
+export async function saveToHomeBoard(itemId: string, analysisId?: string): Promise<string> {
   const boards = await api.get<BoardSummary[]>("/api/v1/me/boards");
   const home =
     boards.find((b) => b.kind === "HOME") ?? (await api.post<BoardSummary>("/api/v1/me/boards", { kind: "HOME", title: "우리 집" }));
@@ -153,7 +211,63 @@ const CATEGORY_KO: Record<string, string> = {
   "Tumblers & Water Glasses": "물컵",
   "Wine & Champagne Glasses": "와인잔",
   "Teapots & Coffee Servers": "티팟·커피 서버",
+  "Beer Glasses": "맥주잔",
+  "Beer Mugs & Steins": "맥주 머그",
+  "Bread & Serving Baskets": "빵 바구니",
+  "Chopstick & Cutlery Rests": "수저 받침",
+  Chopsticks: "젓가락",
+  "Cocktail Drinkware": "칵테일잔",
+  "Condiment Squeeze Bottles": "소스 통",
+  "Cream & Sugar": "크림·설탕 용기",
+  "Drinking Jars": "유리병 컵",
+  "Egg Cups": "에그컵",
+  Forks: "포크",
+  Knives: "나이프",
+  Spoons: "숟가락",
+  "Goblets & Chalices": "고블릿잔",
+  Growlers: "그라울러",
+  "Iced Tea Glasses": "아이스티잔",
+  "Liqueur & Spirits Glasses": "리큐어잔",
+  "Mixed Drinkware Sets": "잔 세트",
+  "Sake Sets": "사케 세트",
+  "Serveware Accessories": "서빙 소품",
+  "Serving Utensils": "서빙 도구",
 };
+
+/** 검색에서 같은 품목으로 찾을 다른 말 */
+const CATEGORY_ALIASES: Record<string, string[]> = {
+  Beds: ["베드", "침대 프레임"],
+  "Area Rugs": ["카펫", "러그", "매트"],
+  "Desk Chairs": ["사무용 의자", "컴퓨터 의자", "의자"],
+  Chairs: ["식탁 의자", "다이닝 의자"],
+  Desks: ["데스크", "컴퓨터 책상"],
+  Bookcases: ["선반", "책꽂이"],
+  "Buffets & Sideboards": ["찬장", "사이드보드"],
+  Curtains: ["커텐", "블라인드"],
+  "Comforter Sets": ["이불 세트"],
+  "Throw Pillow Covers": ["쿠션"],
+  "Wall Art": ["그림", "포스터", "액자"],
+  Dinnerware: ["그릇", "접시", "식기 세트"],
+  "Flatware Sets": ["수저", "포크", "나이프", "커트러리"],
+  Tables: ["테이블", "다이닝 테이블"],
+  Nightstands: ["사이드 테이블", "침대 협탁"],
+};
+
+/** 검색어로 품목 찾기 (한글 이름·다른 말·영문 이름). 앞에서부터 맞을수록 먼저 */
+export function searchCategories(query: string, categories: string[]): string[] {
+  const q = query.trim().toLowerCase().replace(/\s+/g, "");
+  if (!q) return [];
+  const score = (c: string) => {
+    const names = [categoryName(c), ...(CATEGORY_ALIASES[c] ?? []), c].map((n) => n.toLowerCase().replace(/\s+/g, ""));
+    const best = Math.min(...names.map((n) => (n.startsWith(q) ? 0 : n.includes(q) ? 1 : 9)));
+    return best;
+  };
+  return categories
+    .map((c) => [c, score(c)] as const)
+    .filter(([, s]) => s < 9)
+    .sort((a, b) => a[1] - b[1])
+    .map(([c]) => c);
+}
 
 export const categoryName = (category: string) => CATEGORY_KO[category] ?? category;
 
@@ -239,7 +353,15 @@ export const priceTierName: Record<PriceTier, string> = {
 
 export const roomForName: Record<RoomFor, string> = { adult: "어른 방", kids: "아이 방", baby: "아기 방" };
 
-/** 분석 화면에서 방금 올린 사진을 다시 보여 주려고 (서버에 다시 묻지 않음). 새로고침하면 사라진다 */
+/** 방금 올린 사진 (브라우저 안 주소). 바로 보여 주려고 들고 있고, 새로고침하면 사라져서 그때는 서버 사진을 쓴다 */
 const previews = new Map<string, { room: string; mood?: string }>();
 export const rememberPreview = (analysisId: string, room: string, mood?: string) => previews.set(analysisId, { room, mood });
 export const previewOf = (analysisId: string) => previews.get(analysisId);
+
+/** 결과 화면에 그릴 사진 주소. 방금 올린 사진이 있으면 그것을, 없으면(새로고침) 서버에 저장된 사진을 쓴다 */
+export function photoUrl(analysis: RoomAnalysis, kind: "room" | "mood"): string | null {
+  const local = previews.get(analysis.analysisId)?.[kind];
+  if (local) return local;
+  if (kind === "mood" && !analysis.hasMoodPhoto) return null;
+  return `/api/v1/room-analyses/${encodeURIComponent(analysis.analysisId)}/photos/${kind}`;
+}
