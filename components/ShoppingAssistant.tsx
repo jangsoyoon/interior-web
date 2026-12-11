@@ -3,9 +3,27 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
-import { askAssistant, loadTurns, saveTurns, TOOL_LABEL, type AssistantTurn } from "@/lib/assistant";
+import {
+  askAboutProduct,
+  askAssistant,
+  deleteConversation,
+  listConversations,
+  loadConversationId,
+  loadTurns,
+  openConversation,
+  saveConversationId,
+  saveTurns,
+  TOOL_LABEL,
+  type AssistantTurn,
+  type ConversationSummary,
+} from "@/lib/assistant";
+import { useSession } from "@/lib/session";
 import { categoryName, productHref, won } from "@/lib/room";
 import { CartIconButton } from "./ShopCard";
+import { Logo } from "./Logo";
+
+/** 도우미가 선택지를 주지 않았을 때 이어서 물을 거리 (새 대화 없이 계속 이어 간다) */
+const NEXT_TOPICS = ["침대·침구 보기", "소파·거실 가구", "식탁·의자", "러그·커튼"];
 
 const SUGGESTIONS = [
   "원목 침실에 어울리는 협탁 찾아줘",
@@ -16,7 +34,7 @@ const SUGGESTIONS = [
 
 /**
  * 쇼핑 도우미: 화면 오른쪽 아래 버튼 → 대화 창. 말로 원하는 걸 설명하면 서비스의 검색·어울리는 조합·인기 순위를
- * 직접 찾아보고 상품 카드로 골라 준다 (서버의 Claude 도구 사용 에이전트). 대화는 이 탭에서만 기억한다
+ * 직접 찾아보고 상품 카드로 골라 준다 (서버의 Claude 도구 사용 에이전트). 대화는 브라우저에 남아 이어서 물을 수 있다
  */
 export function ShoppingAssistant() {
   const [open, setOpen] = useState(false);
@@ -25,8 +43,45 @@ export function ShoppingAssistant() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
+  const { member } = useSession();
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [history, setHistory] = useState<ConversationSummary[] | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
 
-  useEffect(() => setTurns(loadTurns()), []);
+  useEffect(() => {
+    setTurns(loadTurns());
+    setConversationId(loadConversationId());
+  }, []);
+
+  // 이전 대화 목록 (로그인 회원만)
+  async function openHistory() {
+    setShowHistory(true);
+    setHistory(null);
+    try {
+      setHistory(await listConversations());
+    } catch {
+      setHistory([]);
+    }
+  }
+
+  async function resume(id: string) {
+    try {
+      const c = await openConversation(id);
+      setTurns(c.turns);
+      saveTurns(c.turns);
+      setConversationId(c.conversationId);
+      saveConversationId(c.conversationId);
+      setShowHistory(false);
+    } catch {
+      setError("대화를 불러오지 못했어요");
+    }
+  }
+
+  async function remove(id: string) {
+    await deleteConversation(id).catch(() => undefined);
+    setHistory((h) => h?.filter((c) => c.conversationId !== id) ?? null);
+    if (id === conversationId) reset();
+  }
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
   }, [turns, busy, open]);
@@ -40,8 +95,12 @@ export function ShoppingAssistant() {
     setBusy(true);
     setError(null);
     try {
-      const answer = await askAssistant(next);
-      const done: AssistantTurn[] = [...next, { role: "assistant", text: answer.text, products: answer.products, usedTools: answer.usedTools }];
+      const answer = await askAssistant(next, conversationId);
+      if (answer.conversationId) {
+        setConversationId(answer.conversationId);
+        saveConversationId(answer.conversationId);
+      }
+      const done: AssistantTurn[] = [...next, { role: "assistant", text: answer.text, products: answer.products, usedTools: answer.usedTools, choices: answer.choices, notes: answer.notes }];
       setTurns(done);
       saveTurns(done);
     } catch (e) {
@@ -62,7 +121,10 @@ export function ShoppingAssistant() {
   function reset() {
     setTurns([]);
     saveTurns([]);
+    setConversationId(null);
+    saveConversationId(null);
     setError(null);
+    setShowHistory(false);
   }
 
   return (
@@ -80,11 +142,10 @@ export function ShoppingAssistant() {
           </svg>
         ) : (
           <>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h-0A2.5 2.5 0 0 1 4 13.5z" />
-              <path d="M9 9.5h.01M12 9.5h.01M15 9.5h.01" />
-            </svg>
-            <span>쇼핑 도우미</span>
+            <span className="assistant-fab-logo">
+              <Logo size={22} wordmark={false} />
+            </span>
+            <span>룸메이트 도우미</span>
           </>
         )}
       </button>
@@ -92,18 +153,49 @@ export function ShoppingAssistant() {
       {open && (
         <section className="assistant-panel" role="dialog" aria-label="쇼핑 도우미">
           <header className="assistant-head">
-            <div>
-              <strong>쇼핑 도우미</strong>
+            <span className="assistant-head-logo">
+              <Logo size={26} wordmark={false} />
+            </span>
+            <div className="assistant-head-text">
+              <strong>룸메이트 도우미</strong>
               <span className="muted small-text">원하는 가구를 말로 설명해 보세요</span>
             </div>
-            {turns.length > 0 && (
-              <button type="button" className="link-button" onClick={reset}>
-                새 대화
-              </button>
-            )}
+            <div className="assistant-head-actions">
+              {member && (
+                <button type="button" className="link-button" onClick={() => (showHistory ? setShowHistory(false) : void openHistory())}>
+                  {showHistory ? "대화로" : "이전 대화"}
+                </button>
+              )}
+              {turns.length > 0 && !showHistory && (
+                <button type="button" className="link-button" onClick={reset}>
+                  새 대화
+                </button>
+              )}
+            </div>
           </header>
 
-          <div className="assistant-list" ref={list}>
+          {showHistory && (
+            <div className="assistant-history">
+              {!history && <p className="muted small-text">불러오는 중…</p>}
+              {history && history.length === 0 && <p className="muted small-text">아직 저장된 대화가 없어요.</p>}
+              {history?.map((c) => {
+                const d = new Date(c.updatedAt);
+                return (
+                  <div key={c.conversationId} className={c.conversationId === conversationId ? "assistant-history-row on" : "assistant-history-row"}>
+                    <button type="button" className="assistant-history-open" onClick={() => void resume(c.conversationId)}>
+                      <span className="assistant-history-title">{c.title}</span>
+                      <span className="muted small-text">{`${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`}</span>
+                    </button>
+                    <button type="button" className="assistant-history-delete" aria-label="대화 지우기" onClick={() => void remove(c.conversationId)}>
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="assistant-list" ref={list} hidden={showHistory}>
             {turns.length === 0 && (
               <div className="assistant-hello">
                 <p>
@@ -127,26 +219,55 @@ export function ShoppingAssistant() {
                     {t.usedTools.map((x) => TOOL_LABEL[x] ?? x).join(" · ")} 확인
                   </span>
                 )}
-                <p className="assistant-bubble">{t.text}</p>
+                {/* 상품을 눌러 물은 말의 끝 (상품ID) 는 서버용이라 화면에서는 감춘다 */}
+                <p className="assistant-bubble">{t.role === "user" ? t.text.replace(/\s\([A-Za-z0-9_-]{4,32}\)$/, "") : t.text}</p>
                 {!!t.products?.length && (
                   <div className="assistant-products">
                     {t.products.map((p) => (
                       <div key={p.itemId} className="assistant-product">
-                        <Link href={productHref(p.itemId)} className="assistant-product-image" onClick={() => setOpen(false)}>
+                        {/* 상품을 누르면 도우미가 장점·내 방과 어울리는지를 먼저 말해 준다. 상세 화면은 "자세히" 로 */}
+                        <button
+                          type="button"
+                          className="assistant-product-image"
+                          disabled={busy}
+                          title="이 상품에 대해 물어보기"
+                          onClick={() => void send(askAboutProduct(p.name, p.itemId))}
+                        >
                           {p.imageUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={p.imageUrl} alt={p.name} loading="lazy" />
                           ) : null}
-                        </Link>
+                        </button>
                         <div className="assistant-product-body">
                           <span className="shop-card-eyebrow">{categoryName(p.category)}</span>
-                          <Link href={productHref(p.itemId)} className="assistant-product-name" onClick={() => setOpen(false)}>
+                          <button
+                            type="button"
+                            className="assistant-product-name"
+                            disabled={busy}
+                            onClick={() => void send(askAboutProduct(p.name, p.itemId))}
+                          >
                             {p.name}
-                          </Link>
-                          {p.priceKrw ? <strong className="assistant-product-price">{won(p.priceKrw)}</strong> : null}
+                          </button>
+                          {t.notes?.[p.itemId] && <span className="assistant-product-note">{t.notes[p.itemId]}</span>}
+                          <span className="assistant-product-meta">
+                            {p.priceKrw ? <strong className="assistant-product-price">{won(p.priceKrw)}</strong> : null}
+                            <Link href={productHref(p.itemId)} className="assistant-product-link" onClick={() => setOpen(false)}>
+                              자세히 ›
+                            </Link>
+                          </span>
                         </div>
                         <CartIconButton itemId={p.itemId} />
                       </div>
+                    ))}
+                  </div>
+                )}
+                {/* 되묻기 선택지: 마지막 답에만, 누르면 그 말로 이어서 묻는다 */}
+                {t.role === "assistant" && i === turns.length - 1 && !busy && (
+                  <div className="assistant-choices">
+                    {(t.choices?.length ? t.choices : NEXT_TOPICS).map((c) => (
+                      <button key={c} type="button" onClick={() => void send(c)}>
+                        {c}
+                      </button>
                     ))}
                   </div>
                 )}

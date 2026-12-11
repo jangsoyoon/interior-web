@@ -446,6 +446,18 @@ function PhotoDetail({ board, photo, onRemove }: { board: Board; photo: BoardPho
                   ? "+ 를 누르면 그 가구와 닮은 상품을 찾아요"
                   : "사진에서 가구 위치를 찾지 못했어요"}
           </span>
+          {photo.credit && (
+            <span className="muted small-text photo-credit">
+              Photo by{" "}
+              <a href={photo.credit.authorUrl} target="_blank" rel="noopener noreferrer">
+                {photo.credit.authorName}
+              </a>{" "}
+              on{" "}
+              <a href={photo.credit.pageUrl} target="_blank" rel="noopener noreferrer">
+                Unsplash
+              </a>
+            </span>
+          )}
           {onRemove && (
             <button type="button" className="link-plain small-text" onClick={onRemove}>
               이 사진 빼기

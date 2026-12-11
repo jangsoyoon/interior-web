@@ -8,6 +8,8 @@ import type { NextConfig } from "next";
 const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:8080";
 
 const nextConfig: NextConfig = {
+  // 큐레이터·쇼핑 도우미는 에이전트가 도구를 여러 번 불러 30초를 넘길 수 있다 (프록시 기본 30초에 끊기지 않게)
+  experimental: { proxyTimeout: 120_000 },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];
   },

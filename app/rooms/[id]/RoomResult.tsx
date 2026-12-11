@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CATEGORY_GROUPS } from "@/lib/categories";
+import { rememberRoom } from "@/lib/assistant";
 import { ApiError } from "@/lib/api";
 import { PhotoSpots, validBox } from "@/components/PhotoSpots";
 import { ShopCard, ShopGrid } from "@/components/ShopCard";
@@ -61,6 +62,9 @@ export function RoomResult({ analysisId }: { analysisId: string }) {
   const [closed, setClosed] = useState(false);
 
   // 분석이 끝날 때까지 1.5초마다 묻는다
+  // 쇼핑 도우미가 "내 방과 어울리는지" 볼 수 있게 마지막으로 본 내 방을 기억한다
+  useEffect(() => rememberRoom(analysisId), [analysisId]);
+
   useEffect(() => {
     let stopped = false;
     const started = Date.now();

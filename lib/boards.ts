@@ -36,9 +36,11 @@ export interface BoardProduct {
 
 export interface BoardPhoto {
   analysisId: string;
-  /** 사진 파일 주소 (보드 공개 여부를 따른다) */
+  /** 사진 주소. 올린 사진은 우리 서버, 외부 사진(Unsplash)은 원본 주소 */
   url: string;
   addedAt: string;
+  /** 외부 사진의 출처. 화면에 작가와 Unsplash 를 꼭 밝힌다 */
+  credit?: { authorName: string; authorUrl: string; pageUrl: string } | null;
 }
 
 export interface Board {
