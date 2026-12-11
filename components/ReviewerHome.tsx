@@ -36,7 +36,7 @@ export function ReviewerHome() {
   const likedBy = new Map(fromSimilar.map((s) => [s.product.itemId, s.likedBy]));
 
   return (
-    <section className="reviewer-home">
+    <section className="reviewer-home appear">
       <div className="reviewer-home-head">
         <div>
           <p className="eyebrow-lg">FOR YOU</p>

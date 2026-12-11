@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CATEGORY_GROUPS } from "@/lib/categories";
 import { ApiError } from "@/lib/api";
 import { PhotoSpots, validBox } from "@/components/PhotoSpots";
 import { ShopCard, ShopGrid } from "@/components/ShopCard";
@@ -15,6 +16,8 @@ import {
   photoUrl,
   previewOf,
   recommendForRoom,
+  rememberPreview,
+  requestAnalysis,
   roomForName,
   searchCategories,
   similarToMoodPiece,
@@ -25,6 +28,7 @@ import {
 } from "@/lib/room";
 
 const POLL_MS = 1500;
+const TABLEWARE = new Set(CATEGORY_GROUPS.filter((g) => g.key === "tableware").flatMap((g) => g.categories));
 
 /** 한글 조사: 받침이 있으면 a, 없으면 b (예: josa("침대", "과", "와") → "와") */
 function josa(word: string, a: string, b: string) {
@@ -123,16 +127,15 @@ export function RoomResult({ analysisId }: { analysisId: string }) {
         hasMood={hasMood}
         active={picker?.mode === "mood" ? picker.category : null}
         onPick={(category) => choose({ category, mode: "mood" })}
-      />
-
-      {!hasMood && (
+      >
+        {/* 추구미 사진이 없으면 내 방 사진 옆 한 칸에 품목 검색을 둔다 (바로 아래 추천 목록) */}
         <CategorySearch
           analysis={analysis}
           active={picker?.mode === "room" ? picker.category : null}
           autoPick={!picker && !closed}
           onPick={(category) => choose({ category, mode: "room" })}
         />
-      )}
+      </RoomFlow>
 
       {picker && (
         <CenterPicker
@@ -147,6 +150,63 @@ export function RoomResult({ analysisId }: { analysisId: string }) {
           }}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * 추구미 사진을 건너뛰었을 때 결과 화면에서 나중에 올리기.
+ * 같은 내 방 사진 + 새 추구미 사진으로 분석을 새로 만들고 그 결과로 옮긴다 (내 방 사진은 다시 고르지 않아도 된다)
+ */
+function AddMoodLater({ analysis, roomSrc }: { analysis: RoomAnalysis; roomSrc: string | null }) {
+  const router = useRouter();
+  const roomFor = useSearchParams().get("for") ?? "adult";
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function upload(mood: File | undefined) {
+    if (!mood || !roomSrc) return;
+    if (!mood.type.startsWith("image/")) return setError("사진 파일만 올릴 수 있어요");
+    if (mood.size > 10 * 1024 * 1024) return setError("사진은 10MB 이하로 올려 주세요");
+    setBusy(true);
+    setError(null);
+    try {
+      // 이미 올린 내 방 사진을 다시 받아 같은 사진으로 새 분석을 만든다
+      const blob = await fetch(roomSrc, { credentials: "same-origin" }).then((r) => {
+        if (!r.ok) throw new Error("내 방 사진을 불러오지 못했어요");
+        return r.blob();
+      });
+      const room = new File([blob], "room.jpg", { type: blob.type || "image/jpeg" });
+      const next = await requestAnalysis(room, mood);
+      rememberPreview(next.analysisId, URL.createObjectURL(room), URL.createObjectURL(mood));
+      router.push(`/rooms/${next.analysisId}?for=${roomFor}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "사진을 올리지 못했어요");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="add-mood">
+      <div>
+        <p className="add-mood-title">추구미 사진도 있나요?</p>
+        <p className="muted small-text">이렇게 꾸미고 싶은 방 사진을 올리면 그 분위기와 가구를 닮은 상품을 골라 드려요.</p>
+        {error && <p className="error small-text">{error}</p>}
+      </div>
+      <button type="button" className="button outline" disabled={busy || !roomSrc} onClick={() => input.current?.click()}>
+        {busy ? "올리는 중…" : "추구미 사진 올리기"}
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          void upload(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
     </div>
   );
 }
@@ -172,11 +232,14 @@ function RoomFlow({
   hasMood,
   active,
   onPick,
+  children,
 }: {
   analysis: RoomAnalysis;
   hasMood: boolean;
   active: string | null;
   onPick: (category: string) => void;
+  /** 추구미 사진이 없을 때 사진 옆에 둘 품목 검색 */
+  children?: ReactNode;
 }) {
   const roomSrc = photoUrl(analysis, "room");
   const moodSrc = photoUrl(analysis, "mood");
@@ -191,23 +254,32 @@ function RoomFlow({
     ? Array.from(new Set([...profile.styles, ...profile.colors, ...profile.accentColors, ...profile.materials])).map(tagName)
     : [];
 
-  // 추구미 사진을 올리지 않았으면 추구미 칸 없이 내 방 사진만 가운데에
+  // 추구미 사진을 올리지 않았으면 한 칸에: 왼쪽 내 방 사진(작게) · 오른쪽 분위기 태그 + 품목 검색 + 추구미 나중에 올리기
   if (!hasMood) {
     return (
-      <section className="flow-single">
-        <p className="flow-label">내 방 사진</p>
-        <div className="flow-frame">
-          <RoomPhoto src={roomSrc} />
-        </div>
-        {mood.length > 0 && (
-          <div className="tags flow-single-tags">
-            {mood.slice(0, 6).map((t) => (
-              <span key={t} className="tag">
-                {t}
-              </span>
-            ))}
+      <section className="room-top">
+        <div className="room-top-photo">
+          <div className="flow-frame">
+            <RoomPhoto src={roomSrc} />
           </div>
-        )}
+        </div>
+        <div className="room-top-side">
+          <div className="room-top-head">
+            <p className="room-top-title">내 방 분위기</p>
+            <p className="muted small-text">사진에서 읽은 스타일·색·소재예요. 이 분위기에 어울리는 상품을 골라 드려요.</p>
+          </div>
+          {mood.length > 0 && (
+            <div className="tags room-top-tags">
+              {mood.slice(0, 6).map((t) => (
+                <span key={t} className="tag">
+                  {t}
+                </span>
+              ))}
+            </div>
+          )}
+          {children}
+          <AddMoodLater analysis={analysis} roomSrc={roomSrc} />
+        </div>
       </section>
     );
   }
@@ -305,6 +377,7 @@ function CategorySearch({
   const [categories, setCategories] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
   useEffect(() => {
     let stopped = false;
     anchorCategories()
@@ -318,7 +391,8 @@ function CategorySearch({
     categories.includes(c),
   );
   const found = searchCategories(query, categories).slice(0, 8);
-  const first = inRoom[0];
+  // 처음 열어 둘 목록은 가구만 (사진에서 그릇 같은 소품을 잘못 읽어도 식기가 먼저 뜨지 않게)
+  const first = inRoom.find((c) => !TABLEWARE.has(c));
   useEffect(() => {
     if (autoPick && first) onPick(first);
   }, [autoPick, first, onPick]);
@@ -326,57 +400,101 @@ function CategorySearch({
     onPick(c);
     setQuery("");
     setOpen(false);
+    setSearching(false);
+    // 고른 목록이 아래에 열리니 그쪽으로 내려 준다
+    setTimeout(() => document.querySelector(".center-picker, .picker")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
 
+  // 사진 속 가구가 있으면 칩이 먼저 (누르면 바로 아래에 추천), 다른 가구는 "다른 가구 찾기"를 눌러 검색
+  const showInput = searching || inRoom.length === 0;
   return (
     <section className="category-search">
-      <label className="category-search-title" htmlFor="category-search">
-        어떤 가구를 찾고 있나요?
-      </label>
-      <div className="search-box">
-        <input
-          id="category-search"
-          type="search"
-          placeholder="예: 책장, 러그, 식탁 의자"
-          value={query}
-          autoComplete="off"
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && found[0]) pick(found[0]);
-          }}
-        />
-        {open && query.trim() && (
-          <ul className="search-suggest" role="listbox">
-            {found.length === 0 && <li className="muted small-text search-empty">맞는 가구가 없어요</li>}
-            {found.map((c) => (
-              <li key={c}>
-                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(c)}>
-                  {categoryName(c)}
-                </button>
-              </li>
-            ))}
-          </ul>
+      <p className="category-search-title">어떤 가구를 찾고 있나요?</p>
+      {inRoom.length > 0 && (
+        <p className="muted small-text category-search-hint">사진에서 찾은 가구예요. 고르면 바로 아래에 내 방과 어울리는 상품이 나와요.</p>
+      )}
+      <div className="pick-row">
+        {inRoom.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={active === c}
+            className={active === c ? "pick-chip on" : "pick-chip"}
+            onClick={() => onPick(c)}
+          >
+            {categoryName(c)}
+          </button>
+        ))}
+        {/* 사진에 없던 품목을 골랐으면 그것도 칩으로 보여 준다 */}
+        {active && !inRoom.includes(active) && (
+          <button type="button" aria-pressed className="pick-chip on">
+            {categoryName(active)}
+          </button>
+        )}
+        {!showInput && (
+          <button type="button" className="pick-chip search" onClick={() => setSearching(true)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="M16 16l4 4" />
+            </svg>
+            다른 가구 찾기
+          </button>
         )}
       </div>
-      {inRoom.length > 0 && (
-        <div className="quick-picks">
-          <span className="muted small-text">내 방 사진 속 가구</span>
-          {inRoom.map((c) => (
+      {showInput && (
+        <div className={inRoom.length > 0 ? "search-box with-cancel" : "search-box"}>
+          <input
+            id="category-search"
+            type="search"
+            placeholder="예: 책장, 러그, 식탁 의자"
+            value={query}
+            autoComplete="off"
+            autoFocus={searching}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setTimeout(() => setOpen(false), 150)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && inRoom.length > 0) {
+                setSearching(false);
+                return;
+              }
+              if (e.key !== "Enter") return;
+              // 한글은 입력 중(조합 중)에 Enter 를 누르면 마지막 글자가 아직 query 에 없다 → 입력 칸의 값으로 찾는다
+              const hit = searchCategories(e.currentTarget.value, categories)[0];
+              if (!hit) return;
+              e.preventDefault();
+              e.currentTarget.blur(); // 조합 중이던 글자가 뒤늦게 들어와 목록이 다시 열리지 않게
+              pick(hit);
+            }}
+          />
+          {/* 사진 속 가구 칩으로 돌아가기 (칩이 없으면 검색이 유일한 방법이라 두지 않는다) */}
+          {inRoom.length > 0 && (
             <button
-              key={c}
               type="button"
-              aria-pressed={active === c}
-              className={active === c ? "chip-option small on" : "chip-option small"}
-              onClick={() => onPick(c)}
+              className="search-cancel"
+              onClick={() => {
+                setSearching(false);
+                setQuery("");
+              }}
             >
-              {categoryName(c)}
+              취소
             </button>
-          ))}
+          )}
+          {open && query.trim() && (
+            <ul className="search-suggest" role="listbox">
+              {found.length === 0 && <li className="muted small-text search-empty">맞는 가구가 없어요</li>}
+              {found.map((c) => (
+                <li key={c}>
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(c)}>
+                    {categoryName(c)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </section>
@@ -436,9 +554,6 @@ function CenterPicker({
               </button>
             ))}
           </div>
-          <button type="button" className="picker-close" aria-label="닫기" onClick={onClose}>
-            ×
-          </button>
         </div>
       </div>
       {failed && <p className="error small-text">상품을 불러오지 못했어요</p>}

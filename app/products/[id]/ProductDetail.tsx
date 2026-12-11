@@ -1,10 +1,14 @@
 "use client";
 
+import { ProductReviews } from "./ProductReviews";
 import Link from "next/link";
+import { categoryHref } from "@/lib/categories";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError } from "@/lib/api";
 import {
+  brandHref,
+  tagHref,
   categoryName,
   getProduct,
   getRoomSet,
@@ -16,7 +20,7 @@ import {
   type RoomFor,
   type SetPiece,
 } from "@/lib/room";
-import { PieceCard } from "@/components/ProductCards";
+import { ComboPieces } from "@/components/ProductCards";
 import { BookmarkButton, CartButton, PriceText, ShopGrid } from "@/components/ShopCard";
 import { ProductCarousel } from "@/components/ProductCarousel";
 import { usePreloadBookmarks } from "@/lib/shopping";
@@ -105,7 +109,12 @@ export function ProductDetailView({ itemId }: { itemId: string }) {
   }
   if (!product) return <p className="muted">불러오는 중…</p>;
 
-  const tags = [...product.styles, ...product.colors, ...product.materials, ...product.finishes].map(tagName);
+  // 같은 한글 이름(예: 다른 세부 색)이 겹치면 처음 것 하나만. 누르면 그 태그의 상품 목록으로
+  const tags = Array.from(
+    new Map(
+      [...product.styles, ...product.colors, ...product.materials, ...product.finishes].map((raw) => [tagName(raw), raw] as const),
+    ),
+  ).slice(0, 8);
   return (
     <div className="product-page">
       {room && (
@@ -124,12 +133,24 @@ export function ProductDetailView({ itemId }: { itemId: string }) {
           )}
         </div>
         <div className="product-info">
-          <p className="eyebrow">{categoryName(product.category)}</p>
+          <p className="eyebrow">
+            <Link href={categoryHref(product.category)} className="eyebrow-link">
+              {categoryName(product.category)} <span aria-hidden="true">›</span>
+            </Link>
+          </p>
           <h1 className="product-name">{product.name}</h1>
-          {product.brand && <p className="muted">{product.brand}</p>}
+          {product.brand && (
+            <Link href={brandHref(product.brand)} className="brand-link">
+              {product.brand} <span aria-hidden="true">›</span>
+            </Link>
+          )}
           <PriceText krw={product.priceKrw} estimated={product.priceEstimated} large />
           <div className="card-meta">
-            {product.ratingCount > 0 && <span className="muted small-text">리뷰 {product.ratingCount.toLocaleString()}개</span>}
+            {product.ratingCount > 0 && (
+              <a href="#reviews" className="muted small-text review-jump">
+                리뷰 {product.ratingCount.toLocaleString()}개 보기
+              </a>
+            )}
           </div>
           {product.itemId.startsWith("KR") && (
             <p className="muted small-text">
@@ -138,10 +159,10 @@ export function ProductDetailView({ itemId }: { itemId: string }) {
           )}
           {tags.length > 0 && (
             <div className="tags">
-              {Array.from(new Set(tags)).slice(0, 8).map((t) => (
-                <span key={t} className="tag">
-                  {t}
-                </span>
+              {tags.map(([ko, raw]) => (
+                <Link key={ko} href={tagHref(raw)} className="tag tag-link">
+                  {ko}
+                </Link>
               ))}
             </div>
           )}
@@ -177,13 +198,21 @@ export function ProductDetailView({ itemId }: { itemId: string }) {
         {!pieces && !piecesError && <p className="muted">어울리는 조합을 고르는 중…</p>}
         {pieces && pieces.length === 0 && <p className="muted">함께 추천할 품목이 없어요.</p>}
         {pieces && pieces.length > 0 && (
-          <ShopGrid>
-            {pieces.map((piece) => (
-              <PieceCard key={piece.category} piece={piece} label={categoryName(piece.category)} room={room} roomFor={roomFor} />
-            ))}
-          </ShopGrid>
+          <ComboPieces pieces={pieces} labelOf={categoryName} room={room} roomFor={roomFor} />
         )}
       </section>
+
+      <ProductReviews
+        itemId={product.itemId}
+        totalRatings={product.ratingCount}
+        target={{
+          itemId: product.itemId,
+          name: product.name,
+          imageUrl: product.imageUrl,
+          category: product.category,
+          brand: product.brand,
+        }}
+      />
     </div>
   );
 }

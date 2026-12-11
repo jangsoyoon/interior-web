@@ -37,6 +37,25 @@ export interface Cart {
 export const PAGE_SIZE = 40;
 
 /** 전체 상품 (인기 순). category 나 검색어로 좁힌다 */
+export type ProductSort = "recommended" | "popular" | "price_asc" | "price_desc";
+
+export const SORTS: { key: ProductSort; label: string }[] = [
+  { key: "recommended", label: "추천순" },
+  { key: "popular", label: "인기순" },
+  { key: "price_asc", label: "낮은 가격순" },
+  { key: "price_desc", label: "높은 가격순" },
+];
+
+/** 가격대 칩 (원, 양 끝 포함). key 는 주소(?price=)에 남는다 */
+export const PRICE_RANGES: { key: string; label: string; min?: number; max?: number }[] = [
+  { key: "", label: "전체 가격" },
+  { key: "u50k", label: "5만원 이하", max: 50_000 },
+  { key: "50k-100k", label: "5만~10만원", min: 50_000, max: 100_000 },
+  { key: "100k-300k", label: "10만~30만원", min: 100_000, max: 300_000 },
+  { key: "300k-500k", label: "30만~50만원", min: 300_000, max: 500_000 },
+  { key: "o500k", label: "50만원 이상", min: 500_000 },
+];
+
 export function listProducts(params: {
   category?: string;
   /** 여러 품목 (큰 분류) */
@@ -44,8 +63,21 @@ export function listProducts(params: {
   keyword?: string;
   offset?: number;
   limit?: number;
+  /** recommended(기본: 로그인 회원 취향) · popular · price_asc · price_desc */
+  sort?: ProductSort;
+  minPrice?: number;
+  maxPrice?: number;
+  /** 브랜드 페이지 */
+  brand?: string;
+  /** 태그 페이지 (스타일·색상·소재·마감) */
+  tag?: string;
 }) {
   const q: Record<string, string> = { limit: String(params.limit ?? PAGE_SIZE), offset: String(params.offset ?? 0) };
+  if (params.sort) q.sort = params.sort;
+  if (params.brand) q.brand = params.brand;
+  if (params.tag) q.tag = params.tag;
+  if (params.minPrice != null) q.minPrice = String(params.minPrice);
+  if (params.maxPrice != null) q.maxPrice = String(params.maxPrice);
   if (params.category) q.category = params.category;
   if (params.categories?.length) q.categories = params.categories.join("|");
   if (params.keyword) q.query = params.keyword;

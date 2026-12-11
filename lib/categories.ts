@@ -72,3 +72,91 @@ export const CATEGORY_GROUPS: CategoryGroup[] = [
 ];
 
 export const groupOf = (key: string | null | undefined) => CATEGORY_GROUPS.find((g) => g.key === key) ?? null;
+
+/**
+ * 공간으로 나눈 품목 (상품 목록의 "품목" 필터: 공간을 고르면 그 공간의 품목을 체크해 고른다).
+ * 한 품목이 여러 공간에 들어갈 수 있다 (러그·커튼은 거실과 침실 모두)
+ */
+export interface Space {
+  key: string;
+  label: string;
+  categories: string[];
+}
+
+export const SPACES: Space[] = [
+  {
+    key: "living",
+    label: "거실",
+    categories: ["Sofas", "Accent Chairs", "Coffee Tables", "TV Stands", "Area Rugs", "Curtains", "Ceiling Lights", "Floating Shelves"],
+  },
+  {
+    key: "bedroom",
+    label: "침실·방",
+    categories: [
+      "Beds",
+      "Mattresses",
+      "Wardrobes",
+      "Dressers",
+      "Nightstands",
+      "Vanities",
+      "Comforter Sets",
+      "Duvet Cover Sets",
+      "Quilt Sets",
+      "Throws",
+      "Pillows",
+      "Throw Pillow Covers",
+      "Area Rugs",
+      "Curtains",
+    ],
+  },
+  { key: "study", label: "서재·작업", categories: ["Desks", "Desk Chairs", "Bookcases", "Floating Shelves", "Bookends", "Desk Clocks"] },
+  {
+    key: "dining",
+    label: "주방·다이닝",
+    categories: [
+      "Tables",
+      "Chairs",
+      "Stools",
+      "Table & Chair Sets",
+      "Table Benches",
+      "Buffets & Sideboards",
+      "Servers",
+      "Dinnerware",
+      "Serveware",
+      "Cups, Mugs, & Saucers",
+      "Tumblers & Water Glasses",
+      "Wine & Champagne Glasses",
+      "Flatware Sets",
+      "Teapots & Coffee Servers",
+      "Tablecloths",
+      "Table Runners",
+      "Place Mats",
+    ],
+  },
+  { key: "entry", label: "현관·수납", categories: ["Shoe Cabinets", "Bookcases", "Floating Shelves", "Wall Mirrors"] },
+  {
+    key: "decor",
+    label: "데코·조명",
+    categories: [
+      "Wall Art",
+      "Picture Frames",
+      "Wall Mirrors",
+      "Wall Clocks",
+      "Vases",
+      "Candleholders",
+      "Artificial Plants",
+      "String Lights",
+      "Ceiling Lights",
+    ],
+  },
+];
+
+/** 모든 품목 (어느 공간에도 없는 세부 식기류까지) — 주소로 온 값을 검사할 때 */
+/** 품목 하나의 목록 주소: 그 품목이 든 분류 페이지에서 그 품목만 골라 둔 상태 (분류에 없으면 전체 상품에서) */
+export function categoryHref(category: string): string {
+  const group = CATEGORY_GROUPS.find((g) => g.categories.includes(category));
+  const cats = encodeURIComponent(category);
+  return group ? `/category/${group.key}?cats=${cats}` : `/?cats=${cats}`;
+}
+
+export const ALL_CATEGORIES: string[] = Array.from(new Set(CATEGORY_GROUPS.flatMap((g) => g.categories)));

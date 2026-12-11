@@ -57,46 +57,57 @@ export function AccountSection({ onLeaving }: { onLeaving: () => void }) {
   return (
     <section className="account-section">
 
-      <div className="profile">
+      <div className={editing ? "profile editing" : "profile"}>
         <div className="avatar" aria-hidden="true">
           {member.nickname.slice(0, 1)}
         </div>
         <div className="profile-body">
           {editing ? (
+            // 닉네임 바꾸기: 카드 안에서 입력칸을 한 줄 전체로, 안내는 그 아래, 버튼은 오른쪽 아래 (취소 · 저장)
             <form
-              className="inline-form"
+              className="nickname-edit"
               onSubmit={(e) => {
                 e.preventDefault();
                 void saveNickname();
               }}
             >
+              <label htmlFor="nickname-input" className="nickname-edit-label">
+                새 닉네임
+              </label>
               <input
-                aria-label="새 닉네임"
+                id="nickname-input"
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
                 maxLength={20}
                 autoFocus
               />
-              <button className="button small" disabled={busy}>
-                저장
-              </button>
-              <button type="button" className="button small ghost" onClick={() => setEditing(false)}>
-                취소
-              </button>
               <NicknameHint status={nicknameStatus} />
+              <div className="nickname-edit-actions">
+                <button type="button" className="button small ghost" onClick={() => setEditing(false)}>
+                  취소
+                </button>
+                <button className="button small" disabled={busy}>
+                  저장
+                </button>
+              </div>
             </form>
           ) : (
             <p className="nickname">
               {member.nickname}
-              <button className="link" onClick={startEdit}>
-                닉네임 바꾸기
+              <button type="button" className="edit-icon" onClick={startEdit} aria-label="닉네임 바꾸기" title="닉네임 바꾸기">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4z" />
+                  <path d="M13.5 6.5l4 4" />
+                </svg>
               </button>
             </p>
           )}
-          <p className="muted small-text">
-            {providerLabel[member.provider] ?? member.provider}로 가입 ·{" "}
-            {`${joined.getFullYear()}.${joined.getMonth() + 1}.${joined.getDate()}`} 가입
-          </p>
+          {!editing && (
+            <p className="muted small-text">
+              {providerLabel[member.provider] ?? member.provider}로 가입 ·{" "}
+              {`${joined.getFullYear()}.${joined.getMonth() + 1}.${joined.getDate()}`} 가입
+            </p>
+          )}
         </div>
       </div>
 

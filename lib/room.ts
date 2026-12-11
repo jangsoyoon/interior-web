@@ -286,6 +286,12 @@ export function searchCategories(query: string, categories: string[]): string[] 
 
 export const categoryName = (category: string) => CATEGORY_KO[category] ?? category;
 
+/** 브랜드 페이지 주소 */
+export const brandHref = (brand: string) => `/brand/${encodeURIComponent(brand)}`;
+
+/** 태그 페이지 (/tag/Contemporary): 상품 상세의 태그 칩을 누르면 온다 */
+export const tagHref = (tag: string) => `/tag/${encodeURIComponent(tag)}`;
+
 /** 분석 태그(스타일·색·마감·소재)의 한글 이름. 표준 값 목록은 interior-data/scripts/pilot_vision.py */
 const TAG_KO: Record<string, string> = {
   // 스타일

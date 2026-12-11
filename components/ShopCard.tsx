@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { categoryName, productHref, won, type PriceTier, type RoomFor } from "@/lib/room";
+import { brandHref, categoryName, productHref, won, type PriceTier, type RoomFor } from "@/lib/room";
 import { addToCart, setBookmark, useBookmarked } from "@/lib/shopping";
 import { useSession } from "@/lib/session";
 
@@ -21,15 +21,13 @@ export interface CardProduct {
   priceEstimated?: boolean;
 }
 
-/** 가격 표시. 예상가면 작게 "예상가"를 붙인다 */
-export function PriceText({ krw, estimated, large }: { krw?: number | null; estimated?: boolean; large?: boolean }) {
+/**
+ * 가격 표시. 예상가(같은 품목 평균으로 채운 값)도 따로 표시하지 않는다.
+ * estimated 는 부르는 곳을 바꾸지 않으려고 받아만 둔다
+ */
+export function PriceText({ krw, large }: { krw?: number | null; estimated?: boolean; large?: boolean }) {
   if (!krw) return null;
-  return (
-    <p className={large ? "price large" : "price"}>
-      {estimated && <span className="price-note">예상가</span>}
-      {won(krw)}
-    </p>
-  )
+  return <p className={large ? "price large" : "price"}>{won(krw)}</p>;
 }
 
 /** 로그인이 필요한 동작이면 로그인 화면으로 (돌아올 주소를 붙여서) */
@@ -43,7 +41,7 @@ export function useRequireLogin() {
   };
 }
 
-/** 북마크 하트. 누르면 바로 바뀌고, 실패하면 되돌린다 */
+/** 북마크 하트 (머리의 북마크 아이콘도 같은 하트). 누르면 바로 바뀌고, 실패하면 되돌린다 */
 export function BookmarkButton({ itemId, large }: { itemId: string; large?: boolean }) {
   const on = useBookmarked(itemId);
   const requireLogin = useRequireLogin();
@@ -60,13 +58,61 @@ export function BookmarkButton({ itemId, large }: { itemId: string; large?: bool
       }}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.5 3 5 6.5 5c2 0 3.5 1.1 4.5 2.6C12 6.1 13.5 5 15.5 5 19 5 21.1 8.5 19.6 11.8 17.5 16.4 12 21 12 21z" />
+        <path d="M12 20.5s-7.5-4.6-9.6-9.2C.9 8 3 4.5 6.5 4.5c2 0 3.5 1.1 4.5 2.6 1-1.5 2.5-2.6 4.5-2.6 3.5 0 5.6 3.5 4.1 6.8-2.1 4.6-7.6 9.2-7.6 9.2z" />
       </svg>
     </button>
   );
 }
 
-/** 장바구니 담기. 담으면 잠깐 "담았어요" */
+/** 상품 사진 위 장바구니 아이콘 (하트 위). 담으면 잠깐 빨갛게 체크로 바뀐다 */
+export function CartIconButton({ itemId }: { itemId: string }) {
+  const requireLogin = useRequireLogin();
+  const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
+  async function add() {
+    if (!requireLogin()) return;
+    setState("busy");
+    try {
+      await addToCart(itemId);
+      setState("done");
+    } catch {
+      setState("error");
+    } finally {
+      setTimeout(() => setState("idle"), 1600);
+    }
+  }
+  const label = state === "done" ? "장바구니에 담았어요" : state === "error" ? "담지 못했어요. 다시 눌러 주세요" : "장바구니 담기";
+  return (
+    <button
+      type="button"
+      className={["heart", "cart-icon", state === "done" && "done", state === "error" && "error"].filter(Boolean).join(" ")}
+      aria-label={label}
+      title={label}
+      disabled={state === "busy"}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        void add();
+      }}
+    >
+      {state === "done" ? (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 4h2.5l2.2 11h10.6l2-8H7" />
+          <circle cx="9.5" cy="19.5" r="1.4" />
+          <circle cx="17" cy="19.5" r="1.4" />
+        </svg>
+      )}
+      <span className="sr-only" aria-live="polite">
+        {state === "done" ? "장바구니에 담았어요" : ""}
+      </span>
+    </button>
+  );
+}
+
+/** 장바구니 담기 (상세·구매 기록의 글자 버튼). 담으면 잠깐 "담았어요" */
 export function CartButton({ itemId, large, label = "장바구니 담기" }: { itemId: string; large?: boolean; label?: string }) {
   const requireLogin = useRequireLogin();
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
@@ -129,27 +175,34 @@ export function ShopCard({
         ) : (
           <span className="muted small-text">사진 없음</span>
         )}
-        <BookmarkButton itemId={product.itemId} />
+        {/* 사진 오른쪽 위: 장바구니 담기 → 북마크 하트 */}
+        <span className="card-actions">
+          <CartIconButton itemId={product.itemId} />
+          <BookmarkButton itemId={product.itemId} />
+        </span>
       </Link>
       <div className="shop-card-body">
         <p className="shop-card-eyebrow">
           {label ?? categoryName(product.category)}
-          {product.brand && <span className="muted"> · {product.brand}</span>}
+          {product.brand && (
+            <>
+              <span className="muted"> · </span>
+              <Link href={brandHref(product.brand)} className="card-brand">
+                {product.brand}
+              </Link>
+            </>
+          )}
         </p>
         <Link href={href} className="shop-card-name" title={product.name}>
           {product.name}
         </Link>
         <PriceText krw={product.priceKrw} estimated={product.priceEstimated} />
         <div className="card-meta">
-          {product.hiddenGem && <span className="tag mint">숨은 명품</span>}
           {!!product.ratingCount && product.ratingCount > 0 && (
             <span className="muted small-text">리뷰 {product.ratingCount.toLocaleString()}개</span>
           )}
         </div>
-        <div className="shop-card-actions">
-          <CartButton itemId={product.itemId} />
-          {footer}
-        </div>
+        {footer && <div className="shop-card-actions">{footer}</div>}
       </div>
     </article>
   );

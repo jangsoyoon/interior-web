@@ -6,15 +6,20 @@ import { useEffect, useState } from "react";
 import { categoryName, productHref, won } from "@/lib/room";
 import { PriceText } from "@/components/ShopCard";
 import { changeCartQuantity, getCart, removeFromCart, type Cart } from "@/lib/shopping";
+import { placeOrder } from "@/lib/orders";
 import { useSession } from "@/lib/session";
 
-/** 장바구니: 사고 싶은 상품과 수량. 결제는 아직 없어서 모아 두는 목록까지 */
+/**
+ * 장바구니: 사고 싶은 상품과 수량. 체크한 상품만 지우거나 주문한다 (고른 게 없으면 전부 주문).
+ * 결제는 아직 없어서 주문하면 바로 주문 완료 (토스 결제를 붙이면 결제창이 이 사이에 들어간다)
+ */
 export function CartPage() {
   const router = useRouter();
   const { member } = useSession();
   const [cart, setCart] = useState<Cart | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (member === null) router.replace("/login?next=/cart");
@@ -39,29 +44,107 @@ export function CartPage() {
     }
   }
 
+  /** 체크한 상품을 한 줄씩 뺀다 (장바구니는 많아야 수십 줄이라 한 번에 지우는 API 를 따로 두지 않는다) */
+  async function removeChecked() {
+    const targets = [...checked];
+    if (targets.length === 0) return;
+    setBusy("checked");
+    setError(null);
+    try {
+      let latest = cart;
+      for (const itemId of targets) latest = await removeFromCart(itemId);
+      setCart(latest);
+      setChecked(new Set());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "지우지 못했어요");
+      setCart(await getCart().catch(() => cart));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** 고른 상품(없으면 전부)을 주문하고 마이페이지 주문 내역으로 간다 */
+  async function order(itemIds: string[]) {
+    setBusy("order");
+    setError(null);
+    try {
+      await placeOrder(itemIds);
+      router.push("/me?tab=orders&ordered=1");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "주문하지 못했어요");
+      setBusy(null);
+    }
+  }
+
+  function toggle(itemId: string) {
+    setChecked((prev) => {
+      const next = new Set(prev);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+  }
+
   if (!member) return <p className="muted">불러오는 중…</p>;
+
+  const ids = cart?.lines.map((l) => l.product.itemId) ?? [];
+  const selected = ids.filter((id) => checked.has(id));
+  const allChecked = ids.length > 0 && selected.length === ids.length;
 
   return (
     <div className="page-lg">
       <div className="page-head">
         <h1 className="display-sm">장바구니</h1>
-        {cart && cart.lines.length > 0 && <p className="lead-lg">상품 {cart.lines.length}종 · 모두 {cart.totalQuantity}개</p>}
+        {cart && cart.lines.length > 0 && (
+          <p className="lead-lg">
+            상품 {cart.lines.length}개 · 총 {cart.totalQuantity}개
+          </p>
+        )}
       </div>
       {error && <p className="error">{error}</p>}
       {!cart && !error && <p className="muted">불러오는 중…</p>}
       {cart && cart.lines.length === 0 && (
         <section className="empty-panel">
           <p className="title-sm">장바구니가 비어 있어요</p>
-          <p className="muted">마음에 드는 상품의 “장바구니”를 눌러 담아 보세요.</p>
+          <p className="muted">마음에 드는 상품의 “장바구니 담기”를 눌러 보세요.</p>
           <Link href="/" className="button">
             상품 보러 가기
           </Link>
         </section>
       )}
       {cart && cart.lines.length > 0 && (
+        <div className="cart-toolbar">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={allChecked}
+              onChange={() => setChecked(allChecked ? new Set() : new Set(ids))}
+            />
+            전체 선택 <span className="muted">({selected.length}/{ids.length})</span>
+          </label>
+          {/* 올리브영처럼 늘 보이고(오른쪽 끝), 고른 상품이 없으면 누를 수 없다 */}
+          <button
+            type="button"
+            className="cart-toolbar-action"
+            disabled={busy !== null || selected.length === 0}
+            onClick={() => void removeChecked()}
+          >
+            {busy === "checked" ? "지우는 중…" : "선택 삭제"}
+          </button>
+        </div>
+      )}
+      {cart && cart.lines.length > 0 && (
         <ul className="cart-list">
           {cart.lines.map(({ product, quantity }) => (
-            <li key={product.itemId} className="cart-line">
+            <li key={product.itemId} className={checked.has(product.itemId) ? "cart-line checked" : "cart-line"}>
+              <label className="check cart-check">
+                <input
+                  type="checkbox"
+                  aria-label={`${product.name} 선택`}
+                  checked={checked.has(product.itemId)}
+                  onChange={() => toggle(product.itemId)}
+                />
+              </label>
               <Link href={productHref(product.itemId)} className="cart-image">
                 {product.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -101,28 +184,31 @@ export function CartPage() {
                   </button>
                 </div>
                 {product.priceKrw && <p className="cart-line-total">{won(product.priceKrw * quantity)}</p>}
-                <button
-                  type="button"
-                  className="link-plain small-text"
-                  disabled={busy !== null}
-                  onClick={() => void act(product.itemId, () => removeFromCart(product.itemId))}
-                >
-                  빼기
-                </button>
               </div>
             </li>
           ))}
         </ul>
       )}
-      {cart && cart.lines.length > 0 && (
-        <section className="cart-summary">
-          <span>총 상품 금액</span>
-          <strong>{won(cart.lines.reduce((sum, l) => sum + (l.product.priceKrw ?? 0) * l.quantity, 0))}</strong>
-        </section>
-      )}
-      {cart && cart.lines.length > 0 && (
-        <p className="muted small-text cart-note">가격은 시연용이에요 (아마존 가격을 원화로 바꾼 값, 예상가는 같은 품목 평균). 주문·결제(테스트)는 곧 붙어요.</p>
-      )}
+      {cart && cart.lines.length > 0 && (() => {
+        const target = selected.length > 0 ? cart.lines.filter((l) => checked.has(l.product.itemId)) : cart.lines;
+        const total = target.reduce((sum, l) => sum + (l.product.priceKrw ?? 0) * l.quantity, 0);
+        return (
+          <section className="cart-summary cart-order">
+            <div className="cart-order-total">
+              <span>{selected.length > 0 ? `선택한 상품 ${selected.length}개` : "총 상품 금액"}</span>
+              <strong>{won(total)}</strong>
+            </div>
+            <button
+              type="button"
+              className="button cart-order-button"
+              disabled={busy !== null}
+              onClick={() => void order(selected)}
+            >
+              {busy === "order" ? "주문하는 중…" : selected.length > 0 ? `${selected.length}개 주문하기` : "전체 주문하기"}
+            </button>
+          </section>
+        );
+      })()}
     </div>
   );
 }

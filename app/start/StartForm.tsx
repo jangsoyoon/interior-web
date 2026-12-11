@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { WHO_TEXT, WhoIcon } from "./WhoIcons";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { rememberPreview, requestAnalysis, roomForName, type RoomFor } from "@/lib/room";
@@ -23,7 +24,6 @@ export function StartForm() {
   const [step, setStep] = useState<Step>("room");
   const [room, setRoom] = useState<File | null>(null);
   const [mood, setMood] = useState<File | null>(null);
-  const [skippedMood, setSkippedMood] = useState(false);
   const [roomFor, setRoomFor] = useState<RoomFor>("adult");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export function StartForm() {
             const state = i < index ? "done" : i === index ? "on" : "todo";
             return (
               <li key={s.key} className={state} aria-current={state === "on" ? "step" : undefined}>
-                <span className="progress-dot">{state === "done" ? "✓" : i + 1}</span>
+                <span className="progress-dot">{state === "done" ? <CheckIcon /> : i + 1}</span>
                 <span className="progress-label">
                   <span className="progress-no">STEP {String(i + 1).padStart(2, "0")}</span>
                   {s.label}
@@ -107,10 +107,7 @@ export function StartForm() {
                 {!mood && (
                   <button
                     className="button outline large"
-                    onClick={() => {
-                      setSkippedMood(true);
-                      setStep("who");
-                    }}
+                    onClick={() => setStep("who")}
                   >
                     건너뛰기
                   </button>
@@ -118,10 +115,7 @@ export function StartForm() {
                 <button
                   className="button large"
                   disabled={!mood}
-                  onClick={() => {
-                    setSkippedMood(false);
-                    setStep("who");
-                  }}
+                  onClick={() => setStep("who")}
                 >
                   다음 →
                 </button>
@@ -132,43 +126,32 @@ export function StartForm() {
 
         {step === "who" && (
           <div className="studio-step">
-            <div className="studio-title-row">
-              <h2 className="studio-title">사진 등록</h2>
-              <span className="count-pill">✓ {mood ? 2 : 1}장 등록</span>
-            </div>
-            <div className={mood ? "photo-pair" : "photo-pair single"}>
-              <PhotoCard no="01" title="내 방 사진" sub="꾸미고 싶은 공간" file={room!} onChange={() => setStep("room")} />
-              {mood ? (
-                <PhotoCard no="02" title="추구미 사진" sub="닮고 싶은 분위기" file={mood} onChange={() => setStep("mood")} />
-              ) : (
-                <button type="button" className="photo-add" onClick={() => setStep("mood")}>
-                  <span className="step-no">02</span>
-                  <strong>추구미 사진</strong>
-                  <span className="muted small-text">건너뛰었어요 · 눌러서 올리기</span>
+            <h2 className="studio-title">누구의 방인가요?</h2>
+            <p className="muted">방을 쓰는 사람에 맞춰 가구 크기와 분위기를 골라 드려요.</p>
+            <div className="who-cards" role="radiogroup" aria-label="누구의 방">
+              {(Object.keys(roomForName) as RoomFor[]).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={roomFor === key}
+                  className={roomFor === key ? "who-card on" : "who-card"}
+                  onClick={() => setRoomFor(key)}
+                >
+                  <span className="who-check" aria-hidden="true">
+                    <CheckIcon />
+                  </span>
+                  <WhoIcon kind={key} />
+                  <strong>{roomForName[key]}</strong>
+                  <span className="who-text">{WHO_TEXT[key]}</span>
                 </button>
-              )}
+              ))}
             </div>
 
-            <div className="field-block">
-              <p className="field-title">누구의 방인가요?</p>
-              <div className="chips" role="radiogroup">
-                {(Object.keys(roomForName) as RoomFor[]).map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="radio"
-                    aria-checked={roomFor === key}
-                    className={roomFor === key ? "chip-option large on" : "chip-option large"}
-                    onClick={() => setRoomFor(key)}
-                  >
-                    {roomForName[key]}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="studio-actions bordered">
-              <span className="muted small-text">{mood ? "추천에는 두 사진을 함께 사용해요." : "내 방 사진으로 어울리는 가구를 골라요."}</span>
+            <div className="studio-actions">
+              <button className="button ghost large" onClick={() => setStep("mood")}>
+                ← 이전
+              </button>
               <button className="button large" disabled={busy} onClick={() => void submit()}>
                 {busy ? "올리는 중…" : "맞춤 아이템 보기 →"}
               </button>
@@ -178,32 +161,6 @@ export function StartForm() {
 
         {error && <p className="error">{error}</p>}
       </section>
-    </div>
-  );
-}
-
-/** 올린 사진 카드 (마지막 단계): 사진 + 번호·이름 + 사진 변경 */
-function PhotoCard({ no, title, sub, file, onChange }: { no: string; title: string; sub: string; file: File; onChange: () => void }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    const u = URL.createObjectURL(file);
-    setUrl(u);
-    return () => URL.revokeObjectURL(u);
-  }, [file]);
-  return (
-    <div className="photo-card">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {url && <img src={url} alt={title} />}
-      <div className="photo-card-foot">
-        <div>
-          <span className="step-no plain">{no}</span>
-          <p className="photo-card-title">{title}</p>
-          <p className="muted small-text">{sub}</p>
-        </div>
-        <button type="button" className="button outline" onClick={onChange}>
-          사진 변경
-        </button>
-      </div>
     </div>
   );
 }
@@ -297,5 +254,14 @@ function PhotoDrop({
         </div>
       )}
     </div>
+  );
+}
+
+/** 굵은 체크 (글자 ✓ 는 글꼴에 따라 너무 가늘어서 선으로 그린다) */
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="check-icon" aria-hidden="true">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
   );
 }

@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { myReviews, type MyReview } from "@/lib/reviewers";
+import { cancelOrder, getOrders, getWrittenReviews, hasInProgress, type MyReview as WrittenOne, type Order, type WrittenReview } from "@/lib/orders";
+import { ReviewEditor, type ReviewTarget } from "@/components/ReviewEditor";
 import { getBookmarks, loadBookmarks, useCartCount, type ProductSummary } from "@/lib/shopping";
 import { useSession } from "@/lib/session";
 import { AccountSection } from "./AccountSection";
-import { MyBookmarks, MyOrders, MyReviews } from "./MyShopping";
+import { MyBookmarks, MyOrders, MyReviews, purchaseCount, reviewCount } from "./MyShopping";
 
 export type MyTab = "orders" | "reviews" | "bookmarks";
 
@@ -26,11 +28,16 @@ const tabOf = (value: string | null): MyTab => (TABS.some((t) => t.key === value
  */
 export function MyPage() {
   const router = useRouter();
-  const tab = tabOf(useSearchParams().get("tab"));
+  const params = useSearchParams();
+  const tab = tabOf(params.get("tab"));
+  const justOrdered = params.get("ordered") === "1";
   const { member } = useSession();
   const leaving = useRef(false);
   const cartCount = useCartCount(!!member);
   const [reviews, setReviews] = useState<MyReview[] | null>(null);
+  const [orders, setOrders] = useState<Order[] | null>(null);
+  const [written, setWritten] = useState<WrittenReview[] | null>(null);
+  const [editing, setEditing] = useState<{ target: ReviewTarget; initial: WrittenOne | null } | null>(null);
   const [reviewsError, setReviewsError] = useState<string | null>(null);
   const [bookmarks, setBookmarks] = useState<ProductSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,10 +50,17 @@ export function MyPage() {
   useEffect(() => {
     if (!member) return;
     let stopped = false;
+    // 못 불러온 것을 "구매한 상품이 없어요"로 보이면 안 되므로 따로 알린다
+    const failed = () => !stopped && setReviewsError("구매 기록·리뷰를 불러오지 못했어요. 잠시 후 다시 시도해 주세요");
     myReviews()
       .then((list) => !stopped && setReviews(list))
-      // 못 불러온 것을 "구매한 상품이 없어요"로 보이면 안 되므로 따로 알린다
-      .catch(() => !stopped && setReviewsError("구매 기록·리뷰를 불러오지 못했어요. 잠시 후 다시 시도해 주세요"));
+      .catch(failed);
+    getOrders()
+      .then((list) => !stopped && setOrders(list))
+      .catch(failed);
+    getWrittenReviews()
+      .then((list) => !stopped && setWritten(list))
+      .catch(failed);
     getBookmarks()
       .then((list) => {
         if (stopped) return;
@@ -59,10 +73,26 @@ export function MyPage() {
     };
   }, [member]);
 
+  // 배송 중인 주문이 있으면 구매 기록 탭에서 15초마다 다시 읽는다 (시연용 배송 단계가 서버에서 넘어간다)
+  const active = tab === "orders" && hasInProgress(orders);
+  useEffect(() => {
+    if (!active) return;
+    const timer = setInterval(() => {
+      getOrders().then(setOrders).catch(() => undefined);
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [active]);
+
   if (!member) return <p className="muted center">불러오는 중…</p>;
 
   const go = (next: MyTab) => router.replace(`/me?tab=${next}`, { scroll: false });
-  const count = (n: number | null | undefined) => (n == null ? "–" : n.toLocaleString());
+  const count = (n: number | null | undefined) => (n == null ? "" : n.toLocaleString());
+  // 개수는 탭 이름 옆에만 (왼쪽에 같은 숫자 칸을 따로 두지 않는다)
+  const counts: Record<MyTab, number | undefined> = {
+    orders: purchaseCount(orders, reviews),
+    reviews: reviewCount(written, reviews),
+    bookmarks: bookmarks?.length,
+  };
   const joined = new Date(member.joinedAt);
 
   return (
@@ -89,20 +119,6 @@ export function MyPage() {
             {`${joined.getFullYear()}.${joined.getMonth() + 1}.${joined.getDate()}`} 가입
           </p>
         </div>
-        <div className="mypage-stats">
-          <button type="button" onClick={() => go("orders")}>
-            <strong>{count(reviews?.length)}</strong>
-            <span>구매</span>
-          </button>
-          <button type="button" onClick={() => go("reviews")}>
-            <strong>{count(reviews?.length)}</strong>
-            <span>리뷰</span>
-          </button>
-          <button type="button" onClick={() => go("bookmarks")}>
-            <strong>{count(bookmarks?.length)}</strong>
-            <span>북마크</span>
-          </button>
-        </div>
         <Link href="/cart" className="mypage-cart">
           <span>장바구니</span>
           <span>
@@ -127,13 +143,37 @@ export function MyPage() {
               onClick={() => go(t.key)}
             >
               {t.label}
+              <span className="mypage-tab-count">{count(counts[t.key])}</span>
             </button>
           ))}
         </nav>
 
         {reviewsError && (tab === "orders" || tab === "reviews") && <p className="alert">{reviewsError}</p>}
-        {!reviewsError && tab === "orders" && <MyOrders reviews={reviews} onWriteReviews={() => go("reviews")} />}
-        {!reviewsError && tab === "reviews" && <MyReviews reviews={reviews} />}
+        {!reviewsError && tab === "orders" && (
+          <MyOrders
+            orders={orders}
+            history={reviews}
+            written={written}
+            justOrdered={justOrdered}
+            onCancel={async (orderId) => {
+              await cancelOrder(orderId);
+              setOrders(await getOrders());
+            }}
+            onWrite={(target, initial) => setEditing({ target, initial })}
+          />
+        )}
+        {!reviewsError && tab === "reviews" && (
+          <MyReviews written={written} history={reviews} onWrite={(target, initial) => setEditing({ target, initial })} />
+        )}
+        <ReviewEditor
+          target={editing?.target ?? null}
+          initial={editing?.initial ?? null}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            getWrittenReviews().then(setWritten).catch(() => undefined);
+          }}
+        />
         {tab === "bookmarks" && <MyBookmarks items={bookmarks} error={error} />}
       </section>
 

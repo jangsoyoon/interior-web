@@ -1,5 +1,6 @@
 "use client";
 
+import { TrendingTicker } from "./TrendingTicker";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -11,7 +12,7 @@ import { Logo } from "./Logo";
 
 /** 위쪽 탭: 쇼핑(전체 상품) · 집구경(공개 보드) · 내 집 꾸미기(사진으로 추천받기·내 보드) (모델 실험 화면 /reviewers 는 주소로만 연다) */
 const TABS = [
-  { href: "/", label: "쇼핑", match: (p: string) => p === "/" || p.startsWith("/products") },
+  { href: "/", label: "쇼핑", match: (p: string) => p === "/" || p.startsWith("/products") || p.startsWith("/category") },
   { href: "/homes", label: "집구경", match: (p: string) => p.startsWith("/homes") },
   {
     href: "/start",
@@ -43,10 +44,11 @@ export function Header() {
           </nav>
         </div>
         <HeaderSearch />
+        <TrendingTicker />
         <nav className="header-nav">
           <Link href="/me?tab=bookmarks" className="icon-link" aria-label="북마크">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 3h12v18l-6-4.5L6 21z" />
+              <path d="M12 20.5s-7.5-4.6-9.6-9.2C.9 8 3 4.5 6.5 4.5c2 0 3.5 1.1 4.5 2.6 1-1.5 2.5-2.6 4.5-2.6 3.5 0 5.6 3.5 4.1 6.8-2.1 4.6-7.6 9.2-7.6 9.2z" />
             </svg>
           </Link>
           <Link href="/cart" className="icon-link" aria-label={cartCount ? `장바구니 ${cartCount}개` : "장바구니"}>
@@ -101,7 +103,7 @@ function SearchBox() {
     const text = value.trim();
     if (!text) return router.push("/");
     const matched = searchCategories(text, categories)[0];
-    if (matched && categoryName(matched) === text) return router.push(`/?category=${encodeURIComponent(matched)}`);
+    if (matched && categoryName(matched) === text) return router.push(`/?cats=${encodeURIComponent(matched)}`);
     router.push(`/?q=${encodeURIComponent(text)}`);
   }
 
@@ -166,20 +168,12 @@ function ProfileMenu({ nickname }: { nickname: string }) {
       {open && (
         <div className="dropdown" role="menu">
           <p className="dropdown-head">{nickname}님</p>
-          <Link href="/boards" role="menuitem" className="dropdown-item" onClick={() => setOpen(false)}>
-            내 보드
-          </Link>
-          <Link href="/me?tab=orders" role="menuitem" className="dropdown-item" onClick={() => setOpen(false)}>
-            구매 기록
-          </Link>
-          <Link href="/me?tab=bookmarks" role="menuitem" className="dropdown-item" onClick={() => setOpen(false)}>
-            북마크
-          </Link>
-          <Link href="/cart" role="menuitem" className="dropdown-item" onClick={() => setOpen(false)}>
-            장바구니
-          </Link>
+          {/* 마이페이지를 맨 위에 (구매 기록은 마이페이지 첫 탭). 북마크·장바구니는 바로 옆 아이콘이 있어서 메뉴에 다시 넣지 않는다 */}
           <Link href="/me" role="menuitem" className="dropdown-item" onClick={() => setOpen(false)}>
             마이페이지
+          </Link>
+          <Link href="/boards" role="menuitem" className="dropdown-item" onClick={() => setOpen(false)}>
+            내 보드
           </Link>
           <button type="button" role="menuitem" className="dropdown-item" onClick={() => void logout()}>
             로그아웃
