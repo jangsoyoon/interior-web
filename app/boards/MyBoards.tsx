@@ -54,10 +54,25 @@ export function MyBoards() {
     <div className="boards-page">
       <div className="boards-head">
         <div>
-          <h1 className="display-sm">내 추구미 보드</h1>
-          <p className="muted small-text">닮고 싶은 방 사진을 모아 두는 곳이에요. 공개하면 집구경에서 다른 사람들도 볼 수 있어요. 마음에 든 상품은 북마크·장바구니에 담아요.</p>
+          <p className="eyebrow-lg">MY BOARD</p>
+          <h1 className="display-sm">내 보드</h1>
+          <p className="boards-lead">
+            내 <em>추구미 인테리어</em>를 담아 보세요.
+          </p>
+          <ol className="boards-steps">
+            <li>
+              <span>1</span>닮고 싶은 방 사진 올리기
+            </li>
+            <li>
+              <span>2</span>사진 속 가구와 닮은 상품 찾기
+            </li>
+            <li>
+              <span>3</span>공개하면 집구경에 소개
+            </li>
+          </ol>
         </div>
-        {!making && (
+        {/* 보드가 없을 때는 아래 빈 칸의 "새 보드 만들기"만 둔다 (버튼이 두 개 보이지 않게) */}
+        {!making && boards && boards.length > 0 && (
           <button type="button" className="button" onClick={() => setMaking(true)}>
             + 새 보드
           </button>
@@ -89,12 +104,17 @@ export function MyBoards() {
       {error && <p className="error">{error}</p>}
       {!boards && !error && <p className="muted">불러오는 중…</p>}
       {boards && boards.length === 0 && !making && (
-        <section className="panel narrow center">
+        <section className="boards-empty">
           <p className="title-sm">아직 보드가 없어요</p>
-          <p className="muted small-text">새 보드를 만들고 닮고 싶은 방 사진을 올려 보세요.</p>
-          <Link href="/start" className="button">
-            내 방 사진으로 시작하기
-          </Link>
+          <p className="muted">새 보드를 만들고 닮고 싶은 방 사진을 올려 보세요.</p>
+          <div className="boards-empty-actions">
+            <button type="button" className="button" onClick={() => setMaking(true)}>
+              + 새 보드 만들기
+            </button>
+            <Link href="/start" className="button outline">
+              내 방 사진으로 추천받기
+            </Link>
+          </div>
         </section>
       )}
       {boards && boards.length > 0 && (

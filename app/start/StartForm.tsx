@@ -60,7 +60,7 @@ export function StartForm() {
         </p>
         <div className="studio-tip">✦ 방 전체가 보이는 사진일수록 더 잘 어울리는 아이템을 찾을 수 있어요. 사진 속 위치 정보는 지우고 저장해요.</div>
         <Link href="/boards" className="link-plain small-text">
-          추구미 사진을 모아 두고 싶다면 → 내 추구미 보드
+          추구미 사진을 모아 두고 싶다면 → 내 보드
         </Link>
       </aside>
 

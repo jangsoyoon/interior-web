@@ -31,6 +31,7 @@ export function MyPage() {
   const leaving = useRef(false);
   const cartCount = useCartCount(!!member);
   const [reviews, setReviews] = useState<MyReview[] | null>(null);
+  const [reviewsError, setReviewsError] = useState<string | null>(null);
   const [bookmarks, setBookmarks] = useState<ProductSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const settings = useRef<HTMLDialogElement>(null);
@@ -44,7 +45,8 @@ export function MyPage() {
     let stopped = false;
     myReviews()
       .then((list) => !stopped && setReviews(list))
-      .catch(() => !stopped && setReviews([]));
+      // 못 불러온 것을 "구매한 상품이 없어요"로 보이면 안 되므로 따로 알린다
+      .catch(() => !stopped && setReviewsError("구매 기록·리뷰를 불러오지 못했어요. 잠시 후 다시 시도해 주세요"));
     getBookmarks()
       .then((list) => {
         if (stopped) return;
@@ -108,7 +110,7 @@ export function MyPage() {
           </span>
         </Link>
         <Link href="/boards" className="mypage-cart">
-          <span>내 추구미 보드</span>
+          <span>내 보드</span>
           <span aria-hidden="true">›</span>
         </Link>
       </aside>
@@ -129,8 +131,9 @@ export function MyPage() {
           ))}
         </nav>
 
-        {tab === "orders" && <MyOrders reviews={reviews} onWriteReviews={() => go("reviews")} />}
-        {tab === "reviews" && <MyReviews reviews={reviews} />}
+        {reviewsError && (tab === "orders" || tab === "reviews") && <p className="alert">{reviewsError}</p>}
+        {!reviewsError && tab === "orders" && <MyOrders reviews={reviews} onWriteReviews={() => go("reviews")} />}
+        {!reviewsError && tab === "reviews" && <MyReviews reviews={reviews} />}
         {tab === "bookmarks" && <MyBookmarks items={bookmarks} error={error} />}
       </section>
 

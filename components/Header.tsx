@@ -167,7 +167,7 @@ function ProfileMenu({ nickname }: { nickname: string }) {
         <div className="dropdown" role="menu">
           <p className="dropdown-head">{nickname}님</p>
           <Link href="/boards" role="menuitem" className="dropdown-item" onClick={() => setOpen(false)}>
-            내 추구미 보드
+            내 보드
           </Link>
           <Link href="/me?tab=orders" role="menuitem" className="dropdown-item" onClick={() => setOpen(false)}>
             구매 기록

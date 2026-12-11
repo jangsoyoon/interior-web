@@ -90,7 +90,7 @@ export function BoardView({ boardId }: { boardId: string }) {
     <div className="board-page">
       {board.editable && (
         <Link href="/boards" className="back-link">
-          <span aria-hidden="true">←</span> 내 추구미 보드
+          <span aria-hidden="true">←</span> 내 보드
         </Link>
       )}
 

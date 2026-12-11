@@ -27,9 +27,9 @@ export function Homes() {
       {boards && boards.length === 0 && (
         <section className="empty-panel">
           <p className="title-sm">아직 공개된 보드가 없어요</p>
-          <p className="muted">내 추구미 보드를 공개하면 여기에 보여요.</p>
+          <p className="muted">내 보드를 공개하면 여기에 보여요.</p>
           <Link href="/boards" className="button">
-            내 추구미 보드로
+            내 보드로
           </Link>
         </section>
       )}
