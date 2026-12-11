@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError } from "@/lib/api";
 import {
@@ -10,14 +10,18 @@ import {
   getRoomSet,
   priceTierName,
   recommendWith,
-  saveToHomeBoard,
+  similarProducts,
   tagName,
+  type Item,
   type ProductDetail,
   type RoomFor,
   type SetPiece,
 } from "@/lib/room";
-import { useSession } from "@/lib/session";
 import { PieceCard } from "@/components/ProductCards";
+import { BookmarkButton, CartButton, PriceText, ShopGrid } from "@/components/ShopCard";
+import { ProductCarousel } from "@/components/ProductCarousel";
+import { usePreloadBookmarks } from "@/lib/shopping";
+import { useSession } from "@/lib/session";
 
 /** 한글 조사: 받침이 있으면 a, 없으면 b */
 function josa(word: string, a: string, b: string) {
@@ -38,6 +42,26 @@ export function ProductDetailView({ itemId }: { itemId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pieces, setPieces] = useState<SetPiece[] | null>(null);
   const [piecesError, setPiecesError] = useState<string | null>(null);
+  const [similar, setSimilar] = useState<Item[] | null>(null);
+  const [similarError, setSimilarError] = useState(false);
+  const { member } = useSession();
+  usePreloadBookmarks(
+    [itemId, ...(similar ?? []).map((i) => i.itemId), ...(pieces ?? []).flatMap((p) => [p.pick, ...p.alternatives].map((i) => i.itemId))],
+    !!member,
+  );
+
+  // 비슷한 상품: 같은 품목에서 사진이 닮은 순
+  useEffect(() => {
+    let stopped = false;
+    setSimilar(null);
+    setSimilarError(false);
+    similarProducts(itemId, room ? roomFor : undefined, 20)
+      .then((r) => !stopped && setSimilar(r.items))
+      .catch(() => !stopped && setSimilarError(true));
+    return () => {
+      stopped = true;
+    };
+  }, [itemId, room, roomFor]);
 
   useEffect(() => {
     let stopped = false;
@@ -87,7 +111,7 @@ export function ProductDetailView({ itemId }: { itemId: string }) {
     <div className="product-page">
       {room && (
         <Link href={`/rooms/${room}${roomFor !== "adult" ? `?for=${roomFor}` : ""}`} className="back-link">
-          ‹ 내 방 결과로 돌아가기
+          <span aria-hidden="true">←</span> 내 방 결과로 돌아가기
         </Link>
       )}
 
@@ -104,10 +128,16 @@ export function ProductDetailView({ itemId }: { itemId: string }) {
           <p className="eyebrow">{categoryName(product.category)}</p>
           <h1 className="product-name">{product.name}</h1>
           {product.brand && <p className="muted">{product.brand}</p>}
+          <PriceText krw={product.priceKrw} estimated={product.priceEstimated} large />
           <div className="card-meta">
             {product.priceTier && <span className="tag">{priceTierName[product.priceTier]}</span>}
             {product.ratingCount > 0 && <span className="muted small-text">평가 {product.ratingCount.toLocaleString()}개</span>}
           </div>
+          {product.itemId.startsWith("KR") && (
+            <p className="muted small-text">
+              출처: 조달청 나라장터 종합쇼핑몰 (공공데이터) · 사진은 공급업체 제공
+            </p>
+          )}
           {tags.length > 0 && (
             <div className="tags">
               {Array.from(new Set(tags)).slice(0, 8).map((t) => (
@@ -117,58 +147,45 @@ export function ProductDetailView({ itemId }: { itemId: string }) {
               ))}
             </div>
           )}
-          <SaveButton itemId={product.itemId} room={room} />
+          <div className="product-actions">
+            <CartButton itemId={product.itemId} large label="장바구니 담기" />
+            <BookmarkButton itemId={product.itemId} large />
+          </div>
         </div>
       </section>
 
       <section className="product-combo">
-        <h2 className="title">
+        <h2 className="section-title-lg">
+          비슷한 {categoryName(product.category)}
+        </h2>
+        <p className="muted">사진과 색·소재가 닮은 같은 품목의 상품이에요.</p>
+        {similarError && <p className="error">비슷한 상품을 불러오지 못했어요</p>}
+        {!similar && !similarError && <p className="muted">찾는 중…</p>}
+        {similar && similar.length === 0 && <p className="muted">비슷한 상품이 없어요.</p>}
+        {similar && similar.length > 0 && (
+          <ProductCarousel items={similar} room={room} roomFor={roomFor} />
+        )}
+      </section>
+
+      <section className="product-combo">
+        <h2 className="section-title-lg">
           이 {categoryName(product.category)}
           {josa(categoryName(product.category), "과", "와")} 어울리는 조합
         </h2>
         <p className="muted small-text">
-          {room ? "내 방 사진과 추구미를 보고 이 상품을 중심으로 골랐어요." : "이 상품과 함께 두면 좋은 가구를 품목마다 골랐어요."}
+          {room ? "내 방 분석을 바탕으로 이 상품을 중심에 두고 함께 둘 가구를 골랐어요." : "이 상품과 함께 두면 좋은 가구를 품목마다 골랐어요."}
         </p>
         {piecesError && <p className="error">{piecesError}</p>}
         {!pieces && !piecesError && <p className="muted">어울리는 조합을 고르는 중…</p>}
         {pieces && pieces.length === 0 && <p className="muted">함께 추천할 품목이 없어요.</p>}
         {pieces && pieces.length > 0 && (
-          <div className="cards">
+          <ShopGrid>
             {pieces.map((piece) => (
               <PieceCard key={piece.category} piece={piece} label={categoryName(piece.category)} room={room} roomFor={roomFor} />
             ))}
-          </div>
+          </ShopGrid>
         )}
       </section>
-    </div>
-  );
-}
-
-function SaveButton({ itemId, room }: { itemId: string; room?: string }) {
-  const router = useRouter();
-  const { member } = useSession();
-  const [saved, setSaved] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  async function save() {
-    if (!member) {
-      router.push(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
-      return;
-    }
-    setBusy(true);
-    try {
-      setSaved(`${await saveToHomeBoard(itemId, room)} 보드에 담았어요`);
-    } catch (e) {
-      setSaved(e instanceof Error ? e.message : "담지 못했어요");
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="product-actions">
-      <button className="button" disabled={busy} onClick={() => void save()}>
-        {busy ? "담는 중…" : "보드에 담기"}
-      </button>
-      {saved && <p className="notice small-text">{saved}</p>}
     </div>
   );
 }

@@ -4,15 +4,16 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError } from "@/lib/api";
+import { PhotoSpots, validBox } from "@/components/PhotoSpots";
+import { ShopCard, ShopGrid } from "@/components/ShopCard";
+import { usePreloadBookmarks } from "@/lib/shopping";
+import { useSession } from "@/lib/session";
 import {
   anchorCategories,
   categoryName,
   getAnalysis,
-  getRoomSet,
   photoUrl,
   previewOf,
-  priceTierName,
-  productHref,
   recommendForRoom,
   roomForName,
   searchCategories,
@@ -21,10 +22,7 @@ import {
   type Item,
   type RoomAnalysis,
   type RoomFor,
-  type RoomFurniture,
-  type RoomSet,
 } from "@/lib/room";
-import { ItemCard, PieceCard } from "@/components/ProductCards";
 
 const POLL_MS = 1500;
 
@@ -42,8 +40,9 @@ interface Picker {
 }
 
 /**
- * 분석을 기다렸다가(워커가 처리) 결과와 추천 세트를 보여 준다.
- * 추구미 가구의 + 나 품목 검색으로 상품 목록을 열고, 상품을 누르면 상세 화면에서 그 상품과 어울리는 조합을 본다
+ * 분석을 기다렸다가(워커가 처리) 결과를 보여 준다.
+ * 흐름: 추구미 가구의 + 나 품목 검색으로 품목을 고른다 → 그 품목의 상품 목록 → 상품을 누르면 상세 화면,
+ * 상세 화면 아래에서 그 상품과 어울리는 조합을 본다 (세트는 결과 화면이 아니라 상세 화면에서만)
  */
 export function RoomResult({ analysisId }: { analysisId: string }) {
   const router = useRouter();
@@ -53,9 +52,9 @@ export function RoomResult({ analysisId }: { analysisId: string }) {
   const [analysis, setAnalysis] = useState<RoomAnalysis | null>(null);
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [set, setSet] = useState<RoomSet | null>(null);
-  const [setError_, setSetError] = useState<string | null>(null);
   const [picker, setPicker] = useState<Picker | null>(null);
+  /** 사용자가 목록을 닫았으면 다시 자동으로 열지 않는다 */
+  const [closed, setClosed] = useState(false);
 
   // 분석이 끝날 때까지 1.5초마다 묻는다
   useEffect(() => {
@@ -79,19 +78,21 @@ export function RoomResult({ analysisId }: { analysisId: string }) {
     };
   }, [analysisId]);
 
-  // 분석이 끝나면(또는 방 종류를 바꾸면) 세트를 받는다
+  const moodCategories = Array.from(
+    new Set((analysis?.profile?.furniture ?? []).filter((f) => f.source === "mood").map((f) => f.category)),
+  );
+  // 추구미 사진 속 가구가 있으면 첫 가구의 목록을 바로 열어 둔다 (빈 화면 대신)
   useEffect(() => {
-    if (analysis?.status !== "DONE") return;
-    let stopped = false;
-    setSet(null);
-    setSetError(null);
-    getRoomSet(analysisId, roomFor)
-      .then((result) => !stopped && setSet(result))
-      .catch((e: unknown) => !stopped && setSetError(e instanceof Error ? e.message : "추천을 불러오지 못했어요"));
-    return () => {
-      stopped = true;
-    };
-  }, [analysis?.status, analysisId, roomFor]);
+    if (analysis?.status === "DONE" && !picker && !closed && moodCategories[0]) {
+      setPicker({ category: moodCategories[0], mode: "mood" });
+    }
+  }, [analysis?.status, picker, closed, moodCategories]);
+
+  const choose = (next: Picker) => {
+    setClosed(false);
+    setPicker((p) => (p?.mode === next.mode && p.category === next.category ? p : next));
+  };
+  const changeRoomFor = (key: RoomFor) => router.replace(`/rooms/${analysisId}?for=${key}`, { scroll: false });
 
   if (error) return <Notice text={error} />;
   // 끝난 상태(DONE·FAILED)가 아니면 모두 기다리는 중 (PENDING·PROCESSING, 혹시 모를 새 상태도)
@@ -121,18 +122,15 @@ export function RoomResult({ analysisId }: { analysisId: string }) {
         analysis={analysis}
         hasMood={hasMood}
         active={picker?.mode === "mood" ? picker.category : null}
-        onPick={(category) =>
-          setPicker((p) => (p?.mode === "mood" && p.category === category ? null : { category, mode: "mood" }))
-        }
+        onPick={(category) => choose({ category, mode: "mood" })}
       />
 
       {!hasMood && (
         <CategorySearch
           analysis={analysis}
           active={picker?.mode === "room" ? picker.category : null}
-          onPick={(category) =>
-            setPicker((p) => (p?.mode === "room" && p.category === category ? null : { category, mode: "room" }))
-          }
+          autoPick={!picker && !closed}
+          onPick={(category) => choose({ category, mode: "room" })}
         />
       )}
 
@@ -141,31 +139,14 @@ export function RoomResult({ analysisId }: { analysisId: string }) {
           key={`${picker.mode}-${picker.category}-${roomFor}`}
           analysisId={analysisId}
           roomFor={roomFor}
+          onRoomFor={changeRoomFor}
           picker={picker}
-          onClose={() => setPicker(null)}
+          onClose={() => {
+            setPicker(null);
+            setClosed(true);
+          }}
         />
       )}
-
-      <div className="room-controls">
-        <h2 className="title">어울리는 세트</h2>
-        <div className="chips" role="radiogroup" aria-label="누구의 방">
-          {(Object.keys(roomForName) as RoomFor[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="radio"
-              aria-checked={roomFor === key}
-              className={roomFor === key ? "chip-option on" : "chip-option"}
-              onClick={() => router.replace(`/rooms/${analysisId}?for=${key}`, { scroll: false })}
-            >
-              {roomForName[key]}
-            </button>
-          ))}
-        </div>
-      </div>
-      {setError_ && <p className="error">{setError_}</p>}
-      {!set && !setError_ && <p className="muted">세트를 고르는 중…</p>}
-      {set && <SetView set={set} analysisId={analysisId} roomFor={roomFor} />}
     </div>
   );
 }
@@ -248,7 +229,17 @@ function RoomFlow({
 
       <div className="flow-frame flow-mood">
         {moodSrc ? (
-          <MoodPhoto src={moodSrc} pieces={spotted} active={active} onPick={onPick} />
+          <PhotoSpots
+            src={moodSrc}
+            alt="추구미 사진"
+            spots={spotted.map((f, i) => ({
+              key: `${f.category}-${i}`,
+              box: f.box!,
+              label: categoryName(f.category),
+              on: active === f.category,
+              onPick: () => onPick(f.category),
+            }))}
+          />
         ) : (
           <div className="flow-empty">
             {mood.length > 0 ? (
@@ -302,10 +293,13 @@ function RoomFlow({
 function CategorySearch({
   analysis,
   active,
+  autoPick,
   onPick,
 }: {
   analysis: RoomAnalysis;
   active: string | null;
+  /** 아직 아무것도 고르지 않았으면 내 방 사진 속 첫 가구를 골라 둔다 */
+  autoPick: boolean;
   onPick: (category: string) => void;
 }) {
   const [categories, setCategories] = useState<string[]>([]);
@@ -324,6 +318,10 @@ function CategorySearch({
     categories.includes(c),
   );
   const found = searchCategories(query, categories).slice(0, 8);
+  const first = inRoom[0];
+  useEffect(() => {
+    if (autoPick && first) onPick(first);
+  }, [autoPick, first, onPick]);
   const pick = (c: string) => {
     onPick(c);
     setQuery("");
@@ -389,16 +387,20 @@ function CategorySearch({
 function CenterPicker({
   analysisId,
   roomFor,
+  onRoomFor,
   picker,
   onClose,
 }: {
   analysisId: string;
   roomFor: RoomFor;
+  onRoomFor: (key: RoomFor) => void;
   picker: Picker;
   onClose: () => void;
 }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const { member } = useSession();
+  usePreloadBookmarks((items ?? []).map((i) => i.itemId), !!member);
   useEffect(() => {
     let stopped = false;
     const load =
@@ -413,59 +415,46 @@ function CenterPicker({
 
   const name = categoryName(picker.category);
   return (
-    <section className="picker">
+    <section className="picker list">
       <div className="picker-head">
         <p className="picker-title">
           {picker.mode === "mood" ? `추구미 속 ${name}${josa(name, "과", "와")} 닮은 ${name}` : `내 방에 어울리는 ${name}`}
-          <span className="muted small-text"> · 누르면 이 상품과 어울리는 조합을 볼 수 있어요</span>
+          <span className="muted small-text"> · 상품을 누르면 자세히 보고, 어울리는 조합까지 볼 수 있어요</span>
         </p>
-        <button type="button" className="picker-close" aria-label="닫기" onClick={onClose}>
-          ×
-        </button>
+        <div className="picker-tools">
+          <div className="chips" role="radiogroup" aria-label="누구의 방">
+            {(Object.keys(roomForName) as RoomFor[]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={roomFor === key}
+                className={roomFor === key ? "chip-option small on" : "chip-option small"}
+                onClick={() => onRoomFor(key)}
+              >
+                {roomForName[key]}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="picker-close" aria-label="닫기" onClick={onClose}>
+            ×
+          </button>
+        </div>
       </div>
       {failed && <p className="error small-text">상품을 불러오지 못했어요</p>}
       {!items && !failed && <p className="muted small-text">불러오는 중…</p>}
       {items && items.length === 0 && <p className="muted small-text">이 품목에 고를 수 있는 상품이 없어요</p>}
       {items && items.length > 0 && (
-        <div className="picker-row">
+        <ShopGrid>
           {items.map((item) => (
-            <Link key={item.itemId} href={productHref(item.itemId, analysisId, roomFor)} className="picker-card">
-              <span className="picker-image">
-                {item.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.imageUrl} alt="" loading="lazy" />
-                ) : (
-                  <span className="muted small-text">사진 없음</span>
-                )}
-              </span>
-              <span className="picker-name" title={item.name}>
-                {item.name}
-              </span>
-              <span className="picker-meta">
-                {item.priceTier && <span className="tag">{priceTierName[item.priceTier]}</span>}
-                {item.hiddenGem && <span className="tag mint">숨은 명품</span>}
-              </span>
-              <span className="picker-cta">어울리는 조합 보기</span>
-            </Link>
+            <ShopCard key={item.itemId} product={item} room={analysisId} roomFor={roomFor} />
           ))}
-        </div>
+        </ShopGrid>
       )}
     </section>
   );
 }
 
-function validBox(box: number[] | null | undefined): box is number[] {
-  return !!box && box.length === 4 && box[0] < box[2] && box[1] < box[3];
-}
-
-/** 사진 틀(4:3)과 같은 비율. CSS .flow-frame 의 aspect-ratio 와 맞춘다 */
-const FRAME_RATIO = 4 / 3;
-
-/**
- * 추구미 사진 + 가구마다 + 점.
- * 사진은 틀 안에 비율을 지켜(contain) 들어가서 위·아래나 양옆에 여백이 생긴다.
- * 사진 비율로 실제 사진이 차지하는 영역을 구해 그 안에서 위치를 잡는다 (틀 크기가 바뀌어도 % 라 그대로 맞는다)
- */
 /** 내 방 사진. 서버 사진을 못 받으면(지워졌거나 서버 꺼짐) 빈 칸에 안내를 띄운다 */
 function RoomPhoto({ src }: { src: string | null }) {
   const [broken, setBroken] = useState(false);
@@ -473,119 +462,3 @@ function RoomPhoto({ src }: { src: string | null }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="내 방 사진" onError={() => setBroken(true)} />;
 }
-
-function MoodPhoto({
-  src,
-  pieces,
-  active,
-  onPick,
-}: {
-  src: string;
-  pieces: RoomFurniture[];
-  active: string | null;
-  onPick: (category: string) => void;
-}) {
-  const [ratio, setRatio] = useState<number | null>(null);
-
-  // 사진이 실제로 차지하는 영역 (틀 기준 %)
-  const area = !ratio
-    ? null
-    : ratio > FRAME_RATIO
-      ? { left: 0, width: 100, height: (FRAME_RATIO / ratio) * 100, top: (100 - (FRAME_RATIO / ratio) * 100) / 2 }
-      : { top: 0, height: 100, width: (ratio / FRAME_RATIO) * 100, left: (100 - (ratio / FRAME_RATIO) * 100) / 2 };
-
-  return (
-    <div className="mood-photo">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt="추구미 사진"
-        onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
-      />
-      {area &&
-        pieces.map((piece, i) => {
-          const [x0, y0, x1, y1] = piece.box!;
-          const on = active === piece.category;
-          const name = categoryName(piece.category);
-          return (
-            <button
-              key={`${piece.category}-${i}`}
-              type="button"
-              aria-pressed={on}
-              aria-label={`${name}${josa(name, "과", "와")} 닮은 상품 보기`}
-              className={on ? "spot on" : "spot"}
-              style={{
-                left: `${area.left + ((x0 + x1) / 2) * area.width}%`,
-                top: `${area.top + ((y0 + y1) / 2) * area.height}%`,
-              }}
-              onClick={() => onPick(piece.category)}
-            >
-              <span className="spot-dot" aria-hidden="true">
-                {on ? "✓" : "+"}
-              </span>
-              <span className="spot-name">{name}</span>
-            </button>
-          );
-        })}
-    </div>
-  );
-}
-
-/** 세트: 가격 상관없이 / 같은 가격대 */
-function SetView({ set, analysisId, roomFor }: { set: RoomSet; analysisId: string; roomFor: RoomFor }) {
-  const [tab, setTab] = useState<"any" | "same">("any");
-  const [showMore, setShowMore] = useState(false);
-  const hasSame = !!set.samePriceCenter && set.samePrice.length > 0;
-
-  const center = tab === "any" ? set.center : set.samePriceCenter!;
-  const pieces = tab === "any" ? set.anyPrice : set.samePrice;
-  const more = tab === "any" ? set.more : set.samePriceMore;
-  const centerLabel = `중심 · ${categoryName(center.category)}`;
-
-  return (
-    <>
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === "any"} className={tab === "any" ? "tab on" : "tab"} onClick={() => setTab("any")}>
-          어울리는 세트
-        </button>
-        <button
-          role="tab"
-          aria-selected={tab === "same"}
-          className={tab === "same" ? "tab on" : "tab"}
-          disabled={!hasSame}
-          onClick={() => setTab("same")}
-          title={hasSame ? undefined : "가격 정보가 있는 가구가 없어 같은 가격대로 맞출 수 없어요"}
-        >
-          같은 가격대로
-        </button>
-      </div>
-      {tab === "same" && set.samePriceUsesOtherCenter && (
-        <p className="muted small-text">처음 고른 가구는 가격 정보가 없어서, 가격이 있는 비슷한 가구를 기준으로 맞췄어요.</p>
-      )}
-
-      <div className="cards">
-        <ItemCard item={center} label={centerLabel} highlight room={analysisId} roomFor={roomFor} />
-        {[...pieces, ...(showMore ? more : [])].map((piece) => (
-          <PieceCard
-            key={`${tab}-${piece.category}`}
-            piece={piece}
-            label={categoryName(piece.category)}
-            room={analysisId}
-            roomFor={roomFor}
-          />
-        ))}
-      </div>
-      {pieces.length === 0 && (
-        <p className="muted small-text">함께 둘 다른 가구가 없어요. 추구미 사진에 다른 가구가 있으면 함께 골라 드려요.</p>
-      )}
-      {more.length > 0 && !showMore && (
-        <div className="center">
-          <button className="button outline" onClick={() => setShowMore(true)}>
-            다른 품목 {more.length}개 더 보기
-          </button>
-        </div>
-      )}
-    </>
-  );
-}
-

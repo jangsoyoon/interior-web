@@ -44,7 +44,14 @@ export interface Item {
   hiddenGem: boolean;
   ratingCount: number;
   priceTier: PriceTier | null;
+  /** 판매가 (시연용 원화). 모르면 null */
+  priceKrw?: number | null;
+  /** true 면 원본 가격이 없어 품목 중앙값으로 정한 예상가 */
+  priceEstimated?: boolean;
 }
+
+/** 12,300 → "12,300원" */
+export const won = (krw: number) => `${krw.toLocaleString("ko-KR")}원`;
 
 export interface SetPiece {
   category: string;
@@ -77,6 +84,12 @@ export function requestAnalysis(room: File, mood?: File | null): Promise<RoomAna
 }
 
 export const getAnalysis = (id: string) => api.get<RoomAnalysis>(`/api/v1/room-analyses/${encodeURIComponent(id)}`);
+
+/** 상품과 비슷한 상품 (같은 품목, 사진이 닮은 순) */
+export const similarProducts = (itemId: string, roomFor?: RoomFor, limit = 12) =>
+  api.get<{ category: string; items: Item[] }>(
+    `/api/v1/products/${encodeURIComponent(itemId)}/similar?${query({ limit: String(limit), ...(roomFor ? { roomFor } : {}) })}`,
+  );
 
 /** centerProduct: 사용자가 고른 중심 상품. 주면 그 상품을 중심으로 세트를 만든다 */
 export const getRoomSet = (id: string, roomFor: RoomFor, centerProduct?: string) =>
@@ -122,6 +135,8 @@ export interface ProductDetail {
   materials: string[];
   finishes: string[];
   audience: "ADULT" | "KIDS" | "BABY";
+  priceKrw?: number | null;
+  priceEstimated?: boolean;
 }
 
 export const getProduct = (itemId: string) => api.get<ProductDetail>(`/api/v1/products/${encodeURIComponent(itemId)}`);
@@ -144,23 +159,6 @@ export function productHref(itemId: string, room?: string, roomFor?: RoomFor) {
   return `/products/${encodeURIComponent(itemId)}${s ? `?${s}` : ""}`;
 }
 
-// ── 보드에 담기 ──
-
-interface BoardSummary {
-  boardId: string;
-  kind: "HOME" | "INSPIRATION";
-  title: string;
-}
-
-/** 첫 "우리 집" 보드에 담는다. 없으면 만든다. @return 담은 보드 이름 */
-export async function saveToHomeBoard(itemId: string, analysisId?: string): Promise<string> {
-  const boards = await api.get<BoardSummary[]>("/api/v1/me/boards");
-  const home =
-    boards.find((b) => b.kind === "HOME") ?? (await api.post<BoardSummary>("/api/v1/me/boards", { kind: "HOME", title: "우리 집" }));
-  await api.post(`/api/v1/me/boards/${home.boardId}/pins`, { itemId, analysisId });
-  return home.title;
-}
-
 // ── 화면 표시용 이름 ──
 
 const CATEGORY_KO: Record<string, string> = {
@@ -174,6 +172,17 @@ const CATEGORY_KO: Record<string, string> = {
   Bookcases: "책장",
   "Floating Shelves": "벽 선반",
   Bookends: "북엔드",
+  Mattresses: "매트리스",
+  Wardrobes: "옷장",
+  "Shoe Cabinets": "신발장",
+  // 거실
+  Sofas: "소파",
+  "Accent Chairs": "1인 소파·라운지 체어",
+  "Coffee Tables": "거실 테이블",
+  "TV Stands": "TV 거실장",
+  "Ceiling Lights": "천장 조명",
+  Stools: "스툴",
+  Pillows: "베개",
   // 침구
   "Duvet Cover Sets": "이불 커버",
   "Comforter Sets": "이불",
@@ -237,6 +246,12 @@ const CATEGORY_KO: Record<string, string> = {
 /** 검색에서 같은 품목으로 찾을 다른 말 */
 const CATEGORY_ALIASES: Record<string, string[]> = {
   Beds: ["베드", "침대 프레임"],
+  Sofas: ["쇼파", "카우치"],
+  Wardrobes: ["장롱", "붙박이장"],
+  "Coffee Tables": ["소파 테이블", "좌식 테이블"],
+  "TV Stands": ["거실장", "티비장", "TV장"],
+  "Ceiling Lights": ["조명", "LED", "방등", "거실등"],
+  Mattresses: ["토퍼"],
   "Area Rugs": ["카펫", "러그", "매트"],
   "Desk Chairs": ["사무용 의자", "컴퓨터 의자", "의자"],
   Chairs: ["식탁 의자", "다이닝 의자"],
