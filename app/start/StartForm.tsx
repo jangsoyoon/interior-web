@@ -103,23 +103,10 @@ export function StartForm() {
               <button className="button ghost large" onClick={() => setStep("room")}>
                 ← 이전
               </button>
-              <div className="studio-actions-right">
-                {!mood && (
-                  <button
-                    className="button outline large"
-                    onClick={() => setStep("who")}
-                  >
-                    건너뛰기
-                  </button>
-                )}
-                <button
-                  className="button large"
-                  disabled={!mood}
-                  onClick={() => setStep("who")}
-                >
-                  다음 →
-                </button>
-              </div>
+              {/* 버튼 하나: 사진을 올리면 "다음", 안 올렸으면 "추구미 없이 다음" (건너뛰기·다음 두 개를 나란히 두면 고민 없이 건너뛰게 된다) */}
+              <button className={mood ? "button large" : "button outline large"} onClick={() => setStep("who")}>
+                {mood ? "다음 →" : "추구미 없이 다음 →"}
+              </button>
             </div>
           </div>
         )}
@@ -248,9 +235,13 @@ function PhotoDrop({
         </>
       ) : (
         <div className="drop-empty">
+          <svg viewBox="0 0 24 24" className="drop-icon" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2.5" />
+            <circle cx="9" cy="10" r="1.8" />
+            <path d="M4 17l5-4.5 3.5 3 3-2.5L20 17" />
+          </svg>
           <strong>{label}</strong>
-          <span className="muted small-text">{hint}</span>
-          <span className="small-text">끌어다 놓거나 눌러서 고르기</span>
+          <span className="muted small-text">끌어다 놓거나 눌러서 고르기</span>
         </div>
       )}
     </div>

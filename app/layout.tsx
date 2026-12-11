@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Noto_Sans_KR } from "next/font/google";
 import { Header } from "@/components/Header";
+import { ShoppingAssistant } from "@/components/ShoppingAssistant";
 import { SessionProvider } from "@/lib/session";
 import "./globals.css";
 
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SessionProvider>
           <Header />
           <main className="main">{children}</main>
+          <ShoppingAssistant />
         </SessionProvider>
       </body>
     </html>
