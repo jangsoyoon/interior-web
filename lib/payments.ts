@@ -9,7 +9,7 @@ import { getCart } from "./shopping";
  *  1) 결제하기: 서버가 결제 대기 주문을 만들고 주문번호·금액을 준다 (금액은 서버가 정한다)
  *  2) 결제창(토스 위젯)에서 구매자가 결제 → 토스가 /cart/payment/success?paymentKey&orderId&amount 로 보낸다
  *  3) 성공 화면이 서버에 승인을 요청 → 서버가 금액을 주문과 맞춰 보고 시크릿 키로 토스에 최종 승인
- * 브라우저에는 클라이언트 키(NEXT_PUBLIC_TOSS_CLIENT_KEY)만. 시크릿 키는 서버(interior-recommender)의 TOSS_SECRET_KEY
+ * 브라우저에는 클라이언트 키(NEXT_PUBLIC_TOSS_CLIENT_KEY)만. 시크릿 키는 서버(interior-api)의 TOSS_SECRET_KEY
  */
 
 export const TOSS_CLIENT_KEY = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? "";

@@ -1,4 +1,4 @@
-/** 서버 응답 모양 (interior-recommender). 필요한 값만 적는다 */
+/** 서버 응답 모양 (interior-api). 필요한 값만 적는다 */
 
 export type Provider = "KAKAO" | "GOOGLE" | "DEV" | "EMAIL";
 

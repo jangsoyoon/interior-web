@@ -2,7 +2,7 @@ import { api } from "./api";
 import type { Item, RoomAnalysis } from "./room";
 
 /**
- * 보드 API (interior-recommender /api/v1/me/boards, /api/v1/boards).
+ * 보드 API (interior-api /api/v1/me/boards, /api/v1/boards).
  * - 우리 집(HOME): 마음에 든 상품을 담는다
  * - 추구미(INSPIRATION): 상품도 담고, 좋아하는 인테리어 사진을 올려 사진 속 가구와 닮은 상품을 찾는다
  * 보드는 기본 비공개, 주인이 공개로 바꿀 수 있다

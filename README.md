@@ -2,7 +2,7 @@
 
 룸메이트 웹 서비스 (Next.js 16 · React 19). 내 방 사진과 좋아하는 인테리어 사진(추구미)을 올리면 어울리는 가구를 찾아 주고, 그대로 쇼핑·결제까지 하는 서비스다.
 
-API·추천 모델·사진 분석은 [interior-recommender](../interior-recommender) (Spring + 파이썬 워커) 가 맡고, 이 저장소는 화면만 다룬다.
+API·추천 모델·사진 분석은 [interior-api](../interior-api) (Spring + 파이썬 워커) 가 맡고, 이 저장소는 화면만 다룬다.
 
 ## 주요 기능
 
