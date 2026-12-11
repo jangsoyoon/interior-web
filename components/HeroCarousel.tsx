@@ -212,13 +212,16 @@ const seeded = (i: number, k: number) => {
   return x - Math.floor(x);
 };
 
+/** 소수 둘째 자리까지. 브라우저가 style 값을 반올림해 읽어서, 긴 소수는 서버 HTML과 달라 보여 hydration 경고가 난다 */
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
 const FLAKES = Array.from({ length: 34 }, (_, i) => ({
-  left: seeded(i, 1) * 100,
-  size: 3 + seeded(i, 2) * 6,
-  duration: 7 + seeded(i, 3) * 8,
-  delay: -seeded(i, 4) * 15,
-  drift: (seeded(i, 5) - 0.5) * 60,
-  opacity: 0.55 + seeded(i, 6) * 0.45,
+  left: round2(seeded(i, 1) * 100),
+  size: round2(3 + seeded(i, 2) * 6),
+  duration: round2(7 + seeded(i, 3) * 8),
+  delay: round2(-seeded(i, 4) * 15),
+  drift: round2((seeded(i, 5) - 0.5) * 60),
+  opacity: round2(0.55 + seeded(i, 6) * 0.45),
 }));
 
 /** 겨울 배너 장식: 천천히 내리는 눈 + 큰 눈 결정 몇 개 + 작은 트리 + 아래 눈 언덕 */
