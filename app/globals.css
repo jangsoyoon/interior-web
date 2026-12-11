@@ -7009,3 +7009,5 @@ dialog.photo-ask::backdrop { background: rgba(42, 27, 25, 0.45); }
 .tracking-products-toggle:hover { background: #fdf4f2; border-color: #f0d3cd; }
 .tracking-products-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; }
 .tracking-products-toggle.open svg { transform: rotate(180deg); }
+/* 사진 올리기·집 구경 머리글 부제목: 제목보다 너무 튀지 않게 한 단계 작게 */
+.studio-intro .lead-lg, .homes-head .lead-lg { font-size: 15px; line-height: 1.65; word-break: keep-all; }

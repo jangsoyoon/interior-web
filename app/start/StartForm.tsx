@@ -87,7 +87,7 @@ export function StartForm() {
           <br />
           이제 우리 집으로!
         </h1>
-        <p className="lead-lg">지금 공간과 따라 하고 싶은 인테리어 사진을 올리면, 어울리는 아이템을 골라 드려요.</p>
+        <p className="lead-lg">내 공간과 원하는 스타일 사진을 올리면, 어울리는 아이템을 골라 드려요.</p>
 
         {/* 잘 나오는 사진 팁 */}
         <div className="studio-tips">
