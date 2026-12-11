@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { categoryName, priceTierName, productHref, won } from "@/lib/room";
+import { categoryName, productHref, won } from "@/lib/room";
 import { PriceText } from "@/components/ShopCard";
 import { changeCartQuantity, getCart, removeFromCart, type Cart } from "@/lib/shopping";
 import { useSession } from "@/lib/session";
@@ -79,7 +79,6 @@ export function CartPage() {
                   {product.name}
                 </Link>
                 <PriceText krw={product.priceKrw} estimated={product.priceEstimated} />
-                {product.priceTier && <span className="tag">{priceTierName[product.priceTier]}</span>}
               </div>
               <div className="cart-controls">
                 <div className="stepper" aria-label="수량">

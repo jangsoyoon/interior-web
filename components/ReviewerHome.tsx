@@ -9,7 +9,8 @@ import { ProductCarousel } from "./ProductCarousel";
 
 /**
  * 학습 데이터 리뷰어가 연결된 회원(시연 회원)이 로그인했을 때 쇼핑 첫 화면 위쪽:
- * "○○님을 위한 추천"(그 사람 사용자 벡터) + 최근 리뷰한 상품. 연결이 없으면(서버 204) 아무것도 그리지 않는다
+ * "○○님을 위한 추천"(그 사람 사용자 벡터) + 취향이 비슷한 분들이 좋아한 상품. 리뷰·구매 기록은 마이페이지에 있다.
+ * 연결이 없으면(서버 204) 아무것도 그리지 않는다
  */
 export function ReviewerHome() {
   const { member } = useSession();
@@ -31,7 +32,7 @@ export function ReviewerHome() {
   }, [loggedIn, member?.interactionKey]);
 
   if (!loggedIn || !data) return null;
-  const { reviewer, history, recommendations, fromSimilar, similarReviewers } = data;
+  const { reviewer, recommendations, fromSimilar, similarReviewers } = data;
   const likedBy = new Map(fromSimilar.map((s) => [s.product.itemId, s.likedBy]));
 
   return (
@@ -69,34 +70,6 @@ export function ReviewerHome() {
         </>
       )}
 
-      {history.length > 0 && (
-        <>
-          <h3 className="title-sm reviewer-home-sub">
-            최근 리뷰한 상품 <span className="muted">{reviewer.reviewCount}</span>
-          </h3>
-          <div className="review-row">
-            {history.slice(0, 12).map(({ product, rating, title, reviewedAt }) => (
-              <Link key={product.itemId} href={productHref(product.itemId)} className="review-card">
-                <span className="review-image">
-                  {product.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={product.imageUrl} alt="" loading="lazy" />
-                  ) : null}
-                </span>
-                <span className="review-body">
-                  <span className="shop-card-eyebrow">{categoryName(product.category)}</span>
-                  <span className="review-stars" aria-label={`별점 ${rating ?? "-"}`}>
-                    {"★".repeat(Math.round(rating ?? 0))}
-                    <span className="muted">{"★".repeat(5 - Math.round(rating ?? 0))}</span>
-                  </span>
-                  <span className="review-title">“{title || "제목 없음"}”</span>
-                  <span className="muted small-text">{new Date(reviewedAt).toLocaleDateString("ko-KR")}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </>
-      )}
     </section>
   );
 }

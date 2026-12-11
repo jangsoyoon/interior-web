@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { Bookmarks } from "./Bookmarks";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "북마크", robots: { index: false } };
-
+/** 북마크는 마이페이지 탭으로 옮겼다 (예전 주소로 들어와도 그곳으로) */
 export default function Page() {
-  return <Bookmarks />;
+  redirect("/me?tab=bookmarks");
 }

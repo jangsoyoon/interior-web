@@ -37,3 +37,7 @@ export const shortId = (id: string) => (id.length > 10 ? `${id.slice(0, 4)}…${
 
 /** 로그인한 회원에게 연결된 학습 데이터 리뷰어가 있으면 그 사람의 리뷰·모델 추천, 없으면 null (서버 204) */
 export const myReviewerTaste = (limit = 24) => api.get<ReviewerExploration | null>(`/api/v1/me/reviewer-taste?limit=${limit}`);
+
+/** 마이페이지 구매 기록·내 리뷰 (최근 순). 연결된 리뷰어가 없는 회원은 빈 목록 */
+export type MyReview = ReviewerExploration["history"][number];
+export const myReviews = () => api.get<MyReview[]>("/api/v1/me/reviews");

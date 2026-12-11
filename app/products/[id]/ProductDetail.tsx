@@ -8,7 +8,6 @@ import {
   categoryName,
   getProduct,
   getRoomSet,
-  priceTierName,
   recommendWith,
   similarProducts,
   tagName,
@@ -130,8 +129,7 @@ export function ProductDetailView({ itemId }: { itemId: string }) {
           {product.brand && <p className="muted">{product.brand}</p>}
           <PriceText krw={product.priceKrw} estimated={product.priceEstimated} large />
           <div className="card-meta">
-            {product.priceTier && <span className="tag">{priceTierName[product.priceTier]}</span>}
-            {product.ratingCount > 0 && <span className="muted small-text">평가 {product.ratingCount.toLocaleString()}개</span>}
+            {product.ratingCount > 0 && <span className="muted small-text">리뷰 {product.ratingCount.toLocaleString()}개</span>}
           </div>
           {product.itemId.startsWith("KR") && (
             <p className="muted small-text">

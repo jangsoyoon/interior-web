@@ -44,7 +44,7 @@ export function Header() {
         </div>
         <HeaderSearch />
         <nav className="header-nav">
-          <Link href="/bookmarks" className="icon-link" aria-label="북마크">
+          <Link href="/me?tab=bookmarks" className="icon-link" aria-label="북마크">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 3h12v18l-6-4.5L6 21z" />
             </svg>
@@ -169,7 +169,10 @@ function ProfileMenu({ nickname }: { nickname: string }) {
           <Link href="/boards" role="menuitem" className="dropdown-item" onClick={() => setOpen(false)}>
             내 추구미 보드
           </Link>
-          <Link href="/bookmarks" role="menuitem" className="dropdown-item" onClick={() => setOpen(false)}>
+          <Link href="/me?tab=orders" role="menuitem" className="dropdown-item" onClick={() => setOpen(false)}>
+            구매 기록
+          </Link>
+          <Link href="/me?tab=bookmarks" role="menuitem" className="dropdown-item" onClick={() => setOpen(false)}>
             북마크
           </Link>
           <Link href="/cart" role="menuitem" className="dropdown-item" onClick={() => setOpen(false)}>

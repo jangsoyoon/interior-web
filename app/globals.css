@@ -3213,3 +3213,185 @@ body {
   .reviewer-home-head { flex-direction: column; align-items: flex-start; }
 }
 .reviewer-home-similar { margin-top: 36px; }
+
+/* 마이페이지: 왼쪽 프로필 + 오른쪽 탭 (넓은 화면) */
+.mypage {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  padding-top: 32px;
+}
+.mypage-side {
+  position: sticky;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mypage-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 24px 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  text-align: center;
+}
+.avatar.large { width: 88px; height: 88px; font-size: 36px; }
+.mypage-nickname { margin: 8px 0 0; font-size: 22px; font-weight: 700; color: var(--ink); }
+.mypage-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  overflow: hidden;
+}
+.mypage-stats button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 18px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--soft);
+  font: inherit;
+}
+.mypage-stats button + button { border-left: 1px solid var(--line); }
+.mypage-stats strong { font-size: 22px; color: var(--ink); }
+.mypage-stats button:hover strong { color: var(--red); }
+.mypage-cart {
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.mypage-cart:hover { border-color: var(--red); }
+.mypage-main { min-width: 0; }
+.mypage-tabs {
+  display: flex;
+  gap: 28px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--line);
+}
+.mypage-tabs button {
+  padding: 14px 2px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--soft);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mypage-tabs button.on { color: var(--ink); border-bottom-color: var(--red); }
+.account-section { max-width: 640px; }
+
+/* 구매 기록 */
+.orders { display: flex; flex-direction: column; gap: 28px; }
+.order-group { border: 1px solid var(--line); border-radius: 20px; background: #fff; padding: 8px 24px; }
+.order-date { margin: 16px 0 4px; font-size: 17px; color: var(--ink); }
+.order-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  padding: 16px 0;
+}
+.order-row + .order-row { border-top: 1px solid var(--line); }
+.order-thumb {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: #fff;
+}
+.order-thumb img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }
+.order-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.order-name {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.order-name:hover { color: var(--red); }
+.order-body .price { margin: 0; }
+.order-actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+
+/* 내 리뷰 */
+.review-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 900px) {
+  .mypage { grid-template-columns: 1fr; gap: 24px; }
+  .mypage-side { position: static; }
+  .order-row { grid-template-columns: 80px minmax(0, 1fr); }
+  .order-thumb { width: 80px; }
+  .order-actions { grid-column: 1 / -1; flex-direction: row; }
+}
+
+/* 마이페이지 톱니바퀴 → 계정 설정 창 */
+.mypage-profile { position: relative; }
+.mypage-gear {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--soft);
+  cursor: pointer;
+}
+.mypage-gear:hover { background: var(--cream); color: var(--ink); }
+.mypage-gear svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.settings-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: var(--paper);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(42, 27, 25, 0.25);
+}
+.settings-dialog::backdrop { background: rgba(42, 27, 25, 0.45); }
+.settings-body { padding: 24px 28px 28px; }
+.settings-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.settings-head h2 { margin: 0; }
+.settings-close {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--soft);
+  cursor: pointer;
+}
+.settings-close:hover { background: var(--cream); color: var(--ink); }
+.settings-dialog .account-section { max-width: none; }

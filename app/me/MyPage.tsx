@@ -1,145 +1,158 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { myReviews, type MyReview } from "@/lib/reviewers";
+import { getBookmarks, loadBookmarks, useCartCount, type ProductSummary } from "@/lib/shopping";
 import { useSession } from "@/lib/session";
-import { providerLabel } from "@/lib/types";
-import { NicknameHint, useNicknameStatus } from "@/components/NicknameField";
-import { nicknameProblem } from "@/lib/auth";
-import { LoginMethodsSection } from "./LoginMethodsSection";
+import { AccountSection } from "./AccountSection";
+import { MyBookmarks, MyOrders, MyReviews } from "./MyShopping";
 
-/** 마이페이지: 닉네임 변경, 로그인 방법 연결, 로그아웃, 탈퇴 */
+export type MyTab = "orders" | "reviews" | "bookmarks";
+
+const TABS: { key: MyTab; label: string }[] = [
+  { key: "orders", label: "구매 기록" },
+  { key: "reviews", label: "내 리뷰" },
+  { key: "bookmarks", label: "북마크" },
+];
+
+const tabOf = (value: string | null): MyTab => (TABS.some((t) => t.key === value) ? (value as MyTab) : "orders");
+
+/**
+ * 마이페이지 (오늘의집·쿠팡처럼 왼쪽 프로필 + 오른쪽 탭): 구매 기록 · 내 리뷰 · 북마크.
+ * 계정 설정(닉네임·로그인 방법·로그아웃·탈퇴)은 프로필의 톱니바퀴를 누르면 뜨는 창에서 한다.
+ * 탭은 주소(?tab=)에 남겨서 뒤로 가기·새로 고침해도 그대로다. 장바구니는 쇼핑몰들처럼 따로(/cart) 두고 여기서는 바로가기만
+ */
 export function MyPage() {
   const router = useRouter();
-  const { member, rename, signOut, withdraw } = useSession();
-  const [editing, setEditing] = useState(false);
-  const [nickname, setNickname] = useState("");
-  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  /** 로그아웃·탈퇴로 나가는 중이면 로그인 화면으로 보내지 않는다 (첫 화면으로 간다) */
+  const tab = tabOf(useSearchParams().get("tab"));
+  const { member } = useSession();
   const leaving = useRef(false);
-  const nicknameStatus = useNicknameStatus(editing ? nickname : "", member?.nickname);
+  const cartCount = useCartCount(!!member);
+  const [reviews, setReviews] = useState<MyReview[] | null>(null);
+  const [bookmarks, setBookmarks] = useState<ProductSummary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const settings = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (member === null && !leaving.current) router.replace("/login?next=/me");
-  }, [member, router]);
+    if (member === null && !leaving.current) router.replace(`/login?next=${encodeURIComponent(`/me?tab=${tab}`)}`);
+  }, [member, router, tab]);
 
-  if (!member) return <section className="panel narrow muted center">불러오는 중…</section>;
+  useEffect(() => {
+    if (!member) return;
+    let stopped = false;
+    myReviews()
+      .then((list) => !stopped && setReviews(list))
+      .catch(() => !stopped && setReviews([]));
+    getBookmarks()
+      .then((list) => {
+        if (stopped) return;
+        setBookmarks(list);
+        return loadBookmarks(list.map((p) => p.itemId));
+      })
+      .catch((e: unknown) => !stopped && setError(e instanceof Error ? e.message : "북마크를 불러오지 못했어요"));
+    return () => {
+      stopped = true;
+    };
+  }, [member]);
 
+  if (!member) return <p className="muted center">불러오는 중…</p>;
+
+  const go = (next: MyTab) => router.replace(`/me?tab=${next}`, { scroll: false });
+  const count = (n: number | null | undefined) => (n == null ? "–" : n.toLocaleString());
   const joined = new Date(member.joinedAt);
 
-  async function act(work: () => Promise<void>, ok?: string) {
-    setBusy(true);
-    setMessage(null);
-    try {
-      await work();
-      if (ok) setMessage({ kind: "ok", text: ok });
-    } catch (e) {
-      setMessage({ kind: "error", text: e instanceof Error ? e.message : "처리하지 못했어요" });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function startEdit() {
-    setNickname(member!.nickname);
-    setEditing(true);
-    setMessage(null);
-  }
-
-  async function saveNickname() {
-    const value = nickname.trim();
-    const problem = nicknameProblem(value) ?? (nicknameStatus && !nicknameStatus.ok ? nicknameStatus.text : null);
-    if (problem) {
-      setMessage({ kind: "error", text: problem });
-      return;
-    }
-    await act(async () => {
-      await rename(value);
-      setEditing(false);
-    }, "닉네임을 바꿨어요");
-  }
-
   return (
-    <section className="panel narrow">
-      <h1 className="title">마이페이지</h1>
-
-      <div className="profile">
-        <div className="avatar" aria-hidden="true">
-          {member.nickname.slice(0, 1)}
-        </div>
-        <div className="profile-body">
-          {editing ? (
-            <form
-              className="inline-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void saveNickname();
-              }}
-            >
-              <input
-                aria-label="새 닉네임"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                maxLength={20}
-                autoFocus
-              />
-              <button className="button small" disabled={busy}>
-                저장
-              </button>
-              <button type="button" className="button small ghost" onClick={() => setEditing(false)}>
-                취소
-              </button>
-              <NicknameHint status={nicknameStatus} />
-            </form>
-          ) : (
-            <p className="nickname">
-              {member.nickname}
-              <button className="link" onClick={startEdit}>
-                닉네임 바꾸기
-              </button>
-            </p>
-          )}
+    <div className="page-lg mypage">
+      <aside className="mypage-side">
+        <div className="mypage-profile">
+          <button
+            type="button"
+            className="mypage-gear"
+            aria-label="계정 설정"
+            title="계정 설정"
+            onClick={() => settings.current?.showModal()}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+            </svg>
+          </button>
+          <div className="avatar large" aria-hidden="true">
+            {member.nickname.slice(0, 1)}
+          </div>
+          <p className="mypage-nickname">{member.nickname}</p>
           <p className="muted small-text">
-            {providerLabel[member.provider] ?? member.provider}로 가입 ·{" "}
             {`${joined.getFullYear()}.${joined.getMonth() + 1}.${joined.getDate()}`} 가입
           </p>
         </div>
-      </div>
+        <div className="mypage-stats">
+          <button type="button" onClick={() => go("orders")}>
+            <strong>{count(reviews?.length)}</strong>
+            <span>구매</span>
+          </button>
+          <button type="button" onClick={() => go("reviews")}>
+            <strong>{count(reviews?.length)}</strong>
+            <span>리뷰</span>
+          </button>
+          <button type="button" onClick={() => go("bookmarks")}>
+            <strong>{count(bookmarks?.length)}</strong>
+            <span>북마크</span>
+          </button>
+        </div>
+        <Link href="/cart" className="mypage-cart">
+          <span>장바구니</span>
+          <span>
+            {count(cartCount)} <span aria-hidden="true">›</span>
+          </span>
+        </Link>
+        <Link href="/boards" className="mypage-cart">
+          <span>내 추구미 보드</span>
+          <span aria-hidden="true">›</span>
+        </Link>
+      </aside>
 
-      {message && <p className={message.kind === "ok" ? "notice" : "error"}>{message.text}</p>}
+      <section className="mypage-main">
+        <nav className="mypage-tabs" role="tablist" aria-label="마이페이지">
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              className={tab === t.key ? "on" : undefined}
+              onClick={() => go(t.key)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
 
-      <LoginMethodsSection />
+        {tab === "orders" && <MyOrders reviews={reviews} onWriteReviews={() => go("reviews")} />}
+        {tab === "reviews" && <MyReviews reviews={reviews} />}
+        {tab === "bookmarks" && <MyBookmarks items={bookmarks} error={error} />}
+      </section>
 
-      <div className="account-actions">
-        <button
-          className="button small outline"
-          disabled={busy}
-          onClick={() =>
-            act(async () => {
-              leaving.current = true;
-              await signOut();
-              router.replace("/");
-            })
-          }
-        >
-          로그아웃
-        </button>
-        <button
-          className="text-button"
-          disabled={busy}
-          onClick={() => {
-            if (!confirm("탈퇴할까요? 닉네임과 보드가 사라지고 되돌릴 수 없어요.")) return;
-            void act(async () => {
-              leaving.current = true;
-              await withdraw();
-              router.replace("/");
-            });
-          }}
-        >
-          탈퇴하기
-        </button>
-      </div>
-    </section>
+      {/* 계정 설정 창: <dialog> 라서 Esc·바깥 포커스 막기를 브라우저가 해 준다. 바깥(배경)을 눌러도 닫힌다 */}
+      <dialog
+        ref={settings}
+        className="settings-dialog"
+        aria-labelledby="settings-title"
+        onClick={(e) => e.target === e.currentTarget && settings.current?.close()}
+      >
+        <div className="settings-body">
+          <div className="settings-head">
+            <h2 id="settings-title" className="title-sm">
+              계정 설정
+            </h2>
+            <button type="button" className="settings-close" aria-label="닫기" onClick={() => settings.current?.close()}>
+              ×
+            </button>
+          </div>
+          <AccountSection onLeaving={() => (leaving.current = true)} />
+        </div>
+      </dialog>
+    </div>
   );
 }

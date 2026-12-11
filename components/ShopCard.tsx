@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { categoryName, priceTierName, productHref, won, type PriceTier, type RoomFor } from "@/lib/room";
+import { categoryName, productHref, won, type PriceTier, type RoomFor } from "@/lib/room";
 import { addToCart, setBookmark, useBookmarked } from "@/lib/shopping";
 import { useSession } from "@/lib/session";
 
@@ -67,7 +67,7 @@ export function BookmarkButton({ itemId, large }: { itemId: string; large?: bool
 }
 
 /** 장바구니 담기. 담으면 잠깐 "담았어요" */
-export function CartButton({ itemId, large, label = "장바구니" }: { itemId: string; large?: boolean; label?: string }) {
+export function CartButton({ itemId, large, label = "장바구니 담기" }: { itemId: string; large?: boolean; label?: string }) {
   const requireLogin = useRequireLogin();
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   async function add() {
@@ -141,10 +141,9 @@ export function ShopCard({
         </Link>
         <PriceText krw={product.priceKrw} estimated={product.priceEstimated} />
         <div className="card-meta">
-          {product.priceTier && <span className="tag">{priceTierName[product.priceTier]}</span>}
           {product.hiddenGem && <span className="tag mint">숨은 명품</span>}
           {!!product.ratingCount && product.ratingCount > 0 && (
-            <span className="muted small-text">평가 {product.ratingCount.toLocaleString()}개</span>
+            <span className="muted small-text">리뷰 {product.ratingCount.toLocaleString()}개</span>
           )}
         </div>
         <div className="shop-card-actions">
