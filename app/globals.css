@@ -3369,8 +3369,8 @@ body {
 .mypage-gear:hover { background: var(--cream); color: var(--ink); }
 .mypage-gear svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .settings-dialog {
-  width: min(560px, calc(100vw - 32px));
-  max-height: calc(100vh - 64px);
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
   padding: 0;
   border: 0;
   border-radius: 24px;
@@ -3379,9 +3379,12 @@ body {
   box-shadow: 0 24px 60px rgba(42, 27, 25, 0.25);
 }
 .settings-dialog::backdrop { background: rgba(42, 27, 25, 0.45); }
-.settings-body { padding: 24px 28px 28px; }
-.settings-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.settings-head h2 { margin: 0; }
+.settings-body { padding: 36px 44px 40px; }
+.settings-dialog .profile { padding: 28px 32px; }
+.settings-dialog .nickname { font-size: 24px; }
+.settings-dialog .account-section { font-size: 17px; }
+.settings-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.settings-head h2 { margin: 0; font-size: 26px; }
 .settings-close {
   width: 36px;
   height: 36px;
