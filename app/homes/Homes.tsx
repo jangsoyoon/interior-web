@@ -2,163 +2,76 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { publicBoards, type PublicBoard } from "@/lib/boards";
-import { curateLook, getLooks, THEMES, type CuratedLook } from "@/lib/looks";
-import { useRouter } from "next/navigation";
+import { pinFeed, type Pin } from "@/lib/pins";
+import { PinCard, PinMasonry } from "@/components/PinCards";
+import { useSession } from "@/lib/session";
+import { Loading } from "@/components/Loading";
 
-/** 큐레이터가 꾸민 방 카드: 상품 사진 4장 콜라주 + 제목 + 주제 */
-function LookCard({ look }: { look: CuratedLook }) {
-  const photos = look.items.map((i) => i.product?.imageUrl).filter((u): u is string => !!u).slice(0, 4);
-  return (
-    <Link href={`/homes/looks/${look.lookId}`} className="look-card">
-      <span className={`look-cover n${photos.length}`}>
-        {photos.map((u, i) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={i} src={u} alt="" loading="lazy" />
-        ))}
-      </span>
-      <span className="look-theme">#{look.theme}</span>
-      <span className="look-title">{look.title}</span>
-      <span className="look-story">{look.story}</span>
-    </Link>
-  );
-}
-
-/** 집구경 위: 큐레이터가 꾸민 방 + 새 방 꾸며 달라기 (주제 칩 또는 직접 입력) */
-function CuratorSection() {
-  const router = useRouter();
-  const [looks, setLooks] = useState<CuratedLook[] | null>(null);
-  const [theme, setTheme] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    getLooks().then(setLooks).catch(() => setLooks([]));
-  }, []);
-
-  async function curate(t: string) {
-    const q = t.trim();
-    if (!q || busy) return;
-    setBusy(q);
-    setError(null);
-    try {
-      const look = await curateLook(q);
-      router.push(`/homes/looks/${look.lookId}`);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "방을 꾸미지 못했어요");
-      setBusy(null);
-    }
-  }
-
-  return (
-    <section className="curator">
-      <div className="curator-head">
-        <div>
-          <p className="eyebrow-lg">CURATOR</p>
-          <h2 className="section-title-lg">큐레이터가 꾸민 방</h2>
-          <p className="muted">주제를 고르면 큐레이터(AI)가 룸메이트 상품으로 어울리는 방 하나를 꾸며 드려요.</p>
-        </div>
-      </div>
-      <form
-        className="curator-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const field = e.currentTarget.elements.namedItem("theme") as HTMLInputElement | null;
-          void curate(field?.value ?? theme);
-        }}
-      >
-        <input
-          name="theme"
-          value={theme}
-          maxLength={60}
-          placeholder="어떤 방을 꾸며 볼까요? 예: 원목 내추럴 침실"
-          disabled={!!busy}
-          onChange={(e) => setTheme(e.target.value)}
-        />
-        <button type="submit" className="button" disabled={!!busy || !theme.trim()}>
-          꾸며 줘
-        </button>
-      </form>
-      <div className="curator-themes">
-        {THEMES.map((t) => (
-          <button key={t} type="button" disabled={!!busy} onClick={() => void curate(t)}>
-            {t}
-          </button>
-        ))}
-      </div>
-      {busy && (
-        <p className="curator-busy">
-          <span className="spinner small" aria-hidden="true" />“{busy}” 방을 꾸미는 중이에요. 중심 가구를 고르고 어울리는 조합을 살펴보고 있어요 (20~40초)
-        </p>
-      )}
-      {error && <p className="error">{error}</p>}
-      {looks && looks.length > 0 && (
-        <div className="look-grid">
-          {looks.map((l) => (
-            <LookCard key={l.lookId} look={l} />
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-/** 집구경: 큐레이터가 꾸민 방 + 다른 사람들이 공개한 추구미 보드 */
+/** 집 구경: 오늘의 인기 사진 + 핀터레스트처럼 흘러가는 스타일 피드 */
 export function Homes() {
-  const [boards, setBoards] = useState<PublicBoard[] | null>(null);
+  const [popular, setPopular] = useState<Pin[] | null>(null);
+  const [recent, setRecent] = useState<Pin[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { member } = useSession();
 
   useEffect(() => {
-    publicBoards()
-      .then(setBoards)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "보드를 불러오지 못했어요"));
+    const fail = (e: unknown) => setError(e instanceof Error ? e.message : "사진을 불러오지 못했어요");
+    pinFeed("popular", 10).then(setPopular).catch(fail);
+    pinFeed("recent", 80).then(setRecent).catch(fail);
   }, []);
 
   return (
     <div className="page-lg">
-      <div className="page-head">
-        <p className="eyebrow-lg">HOME TOUR</p>
-        <h1 className="display-sm">집구경</h1>
-        <p className="lead-lg">큐레이터가 꾸민 방과 다른 사람들이 모은 추구미 방을 구경해 보세요.</p>
+      <div className="page-head homes-head">
+        <div>
+          <p className="eyebrow-lg">HOME TOUR</p>
+          <h1 className="display-sm">집 구경</h1>
+          <p className="lead-lg">마음에 드는 사진은 내 보드에 저장하고, 취향이 맞는 사람은 팔로우해 보세요.</p>
+        </div>
+        {/* 저장한 사진을 바로 보러 가기 (로그인 전이면 로그인 뒤 내 보드로) */}
+        <Link href={member ? "/boards" : "/login?next=/boards"} className="homes-myboard">
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+            <path d="M4 2h8a1 1 0 0 1 1 1v11l-5-3-5 3V3a1 1 0 0 1 1-1z" fill="currentColor" />
+          </svg>
+          내 보드로 가기
+          <span aria-hidden="true">›</span>
+        </Link>
       </div>
-      <CuratorSection />
-      <h2 className="section-title-lg homes-boards-title">공개된 추구미 보드</h2>
+
       {error && <p className="error">{error}</p>}
-      {!boards && !error && <p className="muted">불러오는 중…</p>}
-      {boards && boards.length === 0 && (
-        <section className="empty-panel">
-          <p className="title-sm">아직 공개된 보드가 없어요</p>
-          <p className="muted">내 보드를 공개하면 여기에 보여요.</p>
-          <Link href="/boards" className="button">
-            내 보드로
-          </Link>
+
+      {popular && popular.length > 0 && (
+        <section className="pin-popular">
+          <div className="pin-section-head">
+            <h2 className="section-title-lg">오늘의 인기</h2>
+            <span className="muted small-text">많이 저장된 사진</span>
+          </div>
+          <div className="pin-popular-row">
+            {popular.slice(0, 5).map((p, i) => (
+              <PinCard key={`${p.boardId}/${p.analysisId}`} pin={p} rank={i + 1} />
+            ))}
+          </div>
         </section>
       )}
-      {boards && boards.length > 0 && (
-        <div className="tour-grid">
-          {boards.map(({ board, ownerNickname }) => (
-            <Link key={board.boardId} href={`/boards/${board.boardId}`} className="tour-card">
-              <span className="tour-cover">
-                {board.coverImageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={board.coverImageUrl}
-                    alt=""
-                    loading="lazy"
-                    onError={(e) => (e.currentTarget.style.visibility = "hidden")}
-                  />
-                ) : null}
-              </span>
-              <span className="tour-body">
-                <span className="tour-title">{board.title}</span>
-                <span className="muted">
-                  {ownerNickname} · 사진 {board.photoCount}장
-                </span>
-              </span>
-            </Link>
-          ))}
+
+      <section className="pin-feed">
+        <div className="pin-section-head">
+          <h2 className="section-title-lg">스타일 피드</h2>
+          <span className="muted small-text">새로 올라온 사진</span>
         </div>
-      )}
+        {!recent && !error && <Loading label="불러오는 중" />}
+        {recent && recent.length === 0 && (
+          <section className="empty-panel">
+            <p className="title-sm">아직 올라온 사진이 없어요</p>
+            <p className="muted">보드 사진에서 “집 구경에 올리기”를 켜면 여기에 보여요.</p>
+            <Link href="/boards" className="button">
+              내 보드로
+            </Link>
+          </section>
+        )}
+        {recent && recent.length > 0 && <PinMasonry pins={recent} />}
+      </section>
+
     </div>
   );
 }

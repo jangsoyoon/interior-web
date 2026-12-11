@@ -6,12 +6,14 @@ import { useEffect, useState } from "react";
 import { categoryName, productHref, won } from "@/lib/room";
 import { PriceText } from "@/components/ShopCard";
 import { changeCartQuantity, getCart, removeFromCart, type Cart } from "@/lib/shopping";
-import { placeOrder } from "@/lib/orders";
+import { checkout, type Checkout } from "@/lib/payments";
+import { CheckoutSheet } from "@/components/CheckoutSheet";
 import { useSession } from "@/lib/session";
+import { Loading, Busy } from "@/components/Loading";
 
 /**
- * 장바구니: 사고 싶은 상품과 수량. 체크한 상품만 지우거나 주문한다 (고른 게 없으면 전부 주문).
- * 결제는 아직 없어서 주문하면 바로 주문 완료 (토스 결제를 붙이면 결제창이 이 사이에 들어간다)
+ * 장바구니: 사고 싶은 상품과 수량. 체크한 상품만 지우거나 결제한다 (고른 게 없으면 전부).
+ * 결제하기 → 서버가 결제 대기 주문을 만든다 → 토스 결제창(CheckoutSheet) → 성공·실패 화면 (/cart/payment/*)
  */
 export function CartPage() {
   const router = useRouter();
@@ -20,6 +22,7 @@ export function CartPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [paying, setPaying] = useState<Checkout | null>(null);
 
   useEffect(() => {
     if (member === null) router.replace("/login?next=/cart");
@@ -63,15 +66,15 @@ export function CartPage() {
     }
   }
 
-  /** 고른 상품(없으면 전부)을 주문하고 마이페이지 주문 내역으로 간다 */
+  /** 고른 상품(없으면 전부)으로 결제 대기 주문을 만들고 결제창을 연다. 금액은 서버가 정한다 */
   async function order(itemIds: string[]) {
     setBusy("order");
     setError(null);
     try {
-      await placeOrder(itemIds);
-      router.push("/me?tab=orders&ordered=1");
+      setPaying(await checkout(itemIds));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "주문하지 못했어요");
+      setError(e instanceof Error ? e.message : "결제를 준비하지 못했어요");
+    } finally {
       setBusy(null);
     }
   }
@@ -85,7 +88,7 @@ export function CartPage() {
     });
   }
 
-  if (!member) return <p className="muted">불러오는 중…</p>;
+  if (!member) return <Loading label="불러오는 중" />;
 
   const ids = cart?.lines.map((l) => l.product.itemId) ?? [];
   const selected = ids.filter((id) => checked.has(id));
@@ -102,7 +105,7 @@ export function CartPage() {
         )}
       </div>
       {error && <p className="error">{error}</p>}
-      {!cart && !error && <p className="muted">불러오는 중…</p>}
+      {!cart && !error && <Loading label="불러오는 중" />}
       {cart && cart.lines.length === 0 && (
         <section className="empty-panel">
           <p className="title-sm">장바구니가 비어 있어요</p>
@@ -129,7 +132,7 @@ export function CartPage() {
             disabled={busy !== null || selected.length === 0}
             onClick={() => void removeChecked()}
           >
-            {busy === "checked" ? "지우는 중…" : "선택 삭제"}
+            {busy === "checked" ? <Busy label="지우는 중" /> : "선택 삭제"}
           </button>
         </div>
       )}
@@ -194,8 +197,18 @@ export function CartPage() {
         const total = target.reduce((sum, l) => sum + (l.product.priceKrw ?? 0) * l.quantity, 0);
         return (
           <section className="cart-summary cart-order">
+            <dl className="cart-order-lines">
+              <div>
+                <dt>{selected.length > 0 ? `선택한 상품 ${selected.length}개` : "총 상품 금액"}</dt>
+                <dd>{won(total)}</dd>
+              </div>
+              <div>
+                <dt>배송비</dt>
+                <dd>무료</dd>
+              </div>
+            </dl>
             <div className="cart-order-total">
-              <span>{selected.length > 0 ? `선택한 상품 ${selected.length}개` : "총 상품 금액"}</span>
+              <span>결제 예정 금액</span>
               <strong>{won(total)}</strong>
             </div>
             <button
@@ -204,11 +217,12 @@ export function CartPage() {
               disabled={busy !== null}
               onClick={() => void order(selected)}
             >
-              {busy === "order" ? "주문하는 중…" : selected.length > 0 ? `${selected.length}개 주문하기` : "전체 주문하기"}
+              {busy === "order" ? <Busy label="결제 준비 중" /> : selected.length > 0 ? `${selected.length}개 결제하기` : "전체 결제하기"}
             </button>
           </section>
         );
       })()}
+      {paying && <CheckoutSheet checkout={paying} onClose={() => setPaying(null)} />}
     </div>
   );
 }

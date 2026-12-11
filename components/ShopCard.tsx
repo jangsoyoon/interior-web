@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { checkout, type Checkout } from "@/lib/payments";
+import { CheckoutSheet } from "./CheckoutSheet";
 import { brandHref, categoryName, productHref, won, type PriceTier, type RoomFor } from "@/lib/room";
-import { addToCart, setBookmark, useBookmarked } from "@/lib/shopping";
+import { addToCart, bookmarkCount, setBookmark, useBookmarked } from "@/lib/shopping";
 import { useSession } from "@/lib/session";
+import { Busy } from "./Loading";
 
 /** 카드에 필요한 만큼 (전체 상품·추천·북마크 응답이 모두 이 모양을 갖는다) */
 export interface CardProduct {
@@ -58,8 +61,47 @@ export function BookmarkButton({ itemId, large }: { itemId: string; large?: bool
       }}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 20.5s-7.5-4.6-9.6-9.2C.9 8 3 4.5 6.5 4.5c2 0 3.5 1.1 4.5 2.6 1-1.5 2.5-2.6 4.5-2.6 3.5 0 5.6 3.5 4.1 6.8-2.1 4.6-7.6 9.2-7.6 9.2z" />
+        <path d="M12 20.6 4.7 13.5C2.9 11.7 2.2 10.3 2.2 8.6 2.2 5.7 4.4 3.5 7.2 3.5c1.9 0 3.6.9 4.8 2.6 1.2-1.7 2.9-2.6 4.8-2.6 2.8 0 5 2.2 5 5.1 0 1.7-.7 3.1-2.5 4.9z" />
       </svg>
+    </button>
+  );
+}
+
+/** 상세 화면 하트: 동그라미 없이 하트 + 아래에 담은 사람 수. 누르면 북마크하고 숫자도 바로 바뀐다 */
+export function BookmarkCount({ itemId }: { itemId: string }) {
+  const on = useBookmarked(itemId);
+  const requireLogin = useRequireLogin();
+  // 서버 숫자와, 그 숫자를 받았을 때의 내 하트 상태. 지금 상태와 다르면 그만큼 더하거나 뺀다
+  const [fetched, setFetched] = useState<{ count: number; on: boolean } | null>(null);
+  useEffect(() => {
+    let stopped = false;
+    // 하트를 누른 직후엔 서버 반영을 잠깐 기다렸다 다시 센다
+    const timer = setTimeout(() => {
+      bookmarkCount(itemId)
+        .then((count) => !stopped && setFetched({ count, on }))
+        .catch(() => undefined);
+    }, fetched ? 700 : 0);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemId, on]);
+  const count = fetched ? Math.max(0, fetched.count + (on === fetched.on ? 0 : on ? 1 : -1)) : null;
+  return (
+    <button
+      type="button"
+      className={on ? "heart-count on" : "heart-count"}
+      aria-pressed={on}
+      aria-label={on ? "북마크에서 빼기" : "북마크하기"}
+      onClick={() => {
+        if (requireLogin()) void setBookmark(itemId, !on).catch(() => undefined);
+      }}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 20.6 4.7 13.5C2.9 11.7 2.2 10.3 2.2 8.6 2.2 5.7 4.4 3.5 7.2 3.5c1.9 0 3.6.9 4.8 2.6 1.2-1.7 2.9-2.6 4.8-2.6 2.8 0 5 2.2 5 5.1 0 1.7-.7 3.1-2.5 4.9z" />
+      </svg>
+      <span>{count == null ? "\u00a0" : count.toLocaleString()}</span>
     </button>
   );
 }
@@ -112,9 +154,46 @@ export function CartIconButton({ itemId }: { itemId: string }) {
   );
 }
 
-/** 장바구니 담기 (상세·구매 기록의 글자 버튼). 담으면 잠깐 "담았어요" */
+/**
+ * 바로 구매하기 (상세 화면): 장바구니에 담고 그 상품만 결제 대기 주문으로 만든 뒤 토스 결제창을 연다.
+ * 결제가 승인되면 성공 화면(/cart/payment/success), 아니면 실패 화면으로 간다
+ */
+export function BuyNowButton({ itemId }: { itemId: string }) {
+  const requireLogin = useRequireLogin();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [paying, setPaying] = useState<Checkout | null>(null);
+  async function buy() {
+    if (busy || !requireLogin()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await addToCart(itemId);
+      setPaying(await checkout([itemId]));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "결제를 준비하지 못했어요");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <button type="button" className="button large buy-now-button" disabled={busy} onClick={() => void buy()}>
+        {busy ? "결제 준비 중…" : error ? `${error}. 다시 눌러 주세요` : "바로 구매하기"}
+      </button>
+      {paying && <CheckoutSheet checkout={paying} onClose={() => setPaying(null)} />}
+    </>
+  );
+}
+
+/**
+ * 장바구니 담기 (상세·구매 기록의 글자 버튼).
+ * 담으면 잠깐 "✓ 담았어요 · 장바구니 보기"로 바뀌고, 그 사이에 누르면 같은 상품을 또 담지 않고 장바구니로 간다
+ * (실수로 두 번 눌러 2개가 담기지 않게). 잠시 뒤 다시 "장바구니 담기"로 돌아와 수량을 더 담을 수 있다
+ */
 export function CartButton({ itemId, large, label = "장바구니 담기" }: { itemId: string; large?: boolean; label?: string }) {
   const requireLogin = useRequireLogin();
+  const router = useRouter();
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   async function add() {
     if (!requireLogin()) return;
@@ -122,7 +201,7 @@ export function CartButton({ itemId, large, label = "장바구니 담기" }: { i
     try {
       await addToCart(itemId);
       setState("done");
-      setTimeout(() => setState("idle"), 1800);
+      setTimeout(() => setState("idle"), 3000);
     } catch {
       setState("error");
       setTimeout(() => setState("idle"), 1800);
@@ -131,15 +210,25 @@ export function CartButton({ itemId, large, label = "장바구니 담기" }: { i
   return (
     <button
       type="button"
-      className={large ? "button cart-button large" : "button outline cart-button"}
+      className={[large ? "button cart-button large" : "button outline cart-button", state === "done" && "is-done"].filter(Boolean).join(" ")}
       disabled={state === "busy"}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        void add();
+        if (state === "done") router.push("/cart");
+        else void add();
       }}
     >
-      {state === "busy" ? "담는 중…" : state === "done" ? "✓ 담았어요" : state === "error" ? "다시 시도해 주세요" : label}
+      {state === "busy" ? (
+        <Busy label="담는 중" />
+      ) : state === "done" ? (
+        // 큰 버튼(상세)은 길게, 좁은 버튼(구매 기록)은 두 줄로 꺾이지 않게 짧게
+        large ? "✓ 담았어요 · 장바구니 보기" : "✓ 장바구니 보기"
+      ) : state === "error" ? (
+        "다시 시도해 주세요"
+      ) : (
+        label
+      )}
     </button>
   );
 }
@@ -155,6 +244,7 @@ export function ShopCard({
   label,
   highlight,
   footer,
+  onQuickView,
 }: {
   product: CardProduct;
   /** 방 분석에서 왔으면 상세의 어울리는 조합도 그 방 기준 */
@@ -164,20 +254,33 @@ export function ShopCard({
   label?: string;
   highlight?: boolean;
   footer?: React.ReactNode;
+  /** 주면 사진·이름을 눌렀을 때 상세 화면 대신 간략히 보기를 연다 (새 탭 열기·가운데 클릭은 그대로 상세) */
+  onQuickView?: () => void;
 }) {
   const href = productHref(product.itemId, room, roomFor);
+  const quick = onQuickView
+    ? (e: React.MouseEvent) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        onQuickView();
+      }
+    : undefined;
   return (
     <article className={highlight ? "shop-card highlight" : "shop-card"}>
-      <Link href={href} className="shop-card-image">
+      <Link href={href} className="shop-card-image" onClick={quick}>
         {product.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={product.imageUrl} alt={product.name} loading="lazy" />
         ) : (
           <span className="muted small-text">사진 없음</span>
         )}
-        {/* 사진 오른쪽 위: 장바구니 담기 → 북마크 하트 */}
+        {onQuickView && (
+          <span className="quick-hint" aria-hidden="true">
+            간략히 보기
+          </span>
+        )}
+        {/* 사진 오른쪽 위: 북마크 하트만. 장바구니 담기는 상세 화면에서 (가구는 크기·소재를 보고 담게) */}
         <span className="card-actions">
-          <CartIconButton itemId={product.itemId} />
           <BookmarkButton itemId={product.itemId} />
         </span>
       </Link>
@@ -193,7 +296,7 @@ export function ShopCard({
             </>
           )}
         </p>
-        <Link href={href} className="shop-card-name" title={product.name}>
+        <Link href={href} className="shop-card-name" title={product.name} onClick={quick}>
           {product.name}
         </Link>
         <PriceText krw={product.priceKrw} estimated={product.priceEstimated} />

@@ -16,6 +16,7 @@ import {
   unlinkProvider,
   type LoginMethods,
 } from "@/lib/auth";
+import { Loading } from "@/components/Loading";
 
 /**
  * 로그인 방법 연결 (계정 통합). 연결하면 그 방법으로 로그인해도 같은 회원이에요.
@@ -82,7 +83,7 @@ export function LoginMethodsSection({ onChange }: { onChange?: (methods: LoginMe
     }
   }
 
-  if (!methods) return <p className="muted small-text">로그인 방법 불러오는 중…</p>;
+  if (!methods) return <Loading label="로그인 방법 불러오는 중" className="small-text" />;
 
   /** 연결 충돌 안내: 해당 로그인 줄 바로 아래에 */
   const conflictBox = (provider: LinkConflict["provider"]) =>

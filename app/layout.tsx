@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { Noto_Sans_KR } from "next/font/google";
+import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { ShoppingAssistant } from "@/components/ShoppingAssistant";
+import { Toaster } from "@/components/Toast";
 import { SessionProvider } from "@/lib/session";
 import "./globals.css";
+import "./spaces.css";
 
 const noto = Noto_Sans_KR({ weight: ["400", "500", "700", "900"], display: "swap", preload: false });
 
@@ -26,7 +29,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SessionProvider>
           <Header />
           <main className="main">{children}</main>
+          <Footer />
           <ShoppingAssistant />
+          <Toaster />
         </SessionProvider>
       </body>
     </html>

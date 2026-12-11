@@ -3,7 +3,7 @@
 import { api } from "./api";
 import type { ProductSummary } from "./shopping";
 
-/** 집구경 큐레이터가 꾸민 방 (카탈로그 상품으로 꾸민 방, 실제 사람의 집이 아님) */
+/** 집 구경 큐레이터가 꾸민 방 (카탈로그 상품으로 꾸민 방, 실제 사람의 집이 아님) */
 export interface CuratedLook {
   lookId: string;
   theme: string;

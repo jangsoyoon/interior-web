@@ -7,17 +7,18 @@ import { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
 import { anchorCategories, categoryName, searchCategories } from "@/lib/room";
 import { useSession } from "@/lib/session";
+import { AvatarFace } from "./MemberAvatar";
 import { resetShopping, useCartCount } from "@/lib/shopping";
-import { Logo } from "./Logo";
+import { AnimatedLogo } from "./AnimatedLogo";
 
-/** 위쪽 탭: 쇼핑(전체 상품) · 집구경(공개 보드) · 내 집 꾸미기(사진으로 추천받기·내 보드) (모델 실험 화면 /reviewers 는 주소로만 연다) */
+/** 위쪽 탭: 쇼핑(전체 상품) · 집 구경(공개 사진) · 내 집 꾸미기(사진으로 추천받기). 내 보드는 어느 탭에도 속하지 않는다 (모델 실험 화면 /reviewers 는 주소로만 연다) */
 const TABS = [
   { href: "/", label: "쇼핑", match: (p: string) => p === "/" || p.startsWith("/products") || p.startsWith("/category") },
-  { href: "/homes", label: "집구경", match: (p: string) => p.startsWith("/homes") },
+  { href: "/homes", label: "집 구경", match: (p: string) => (p.startsWith("/homes") && !p.startsWith("/homes/looks")) || p.startsWith("/pins") || p.startsWith("/members") },
   {
     href: "/start",
     label: "내 집 꾸미기",
-    match: (p: string) => p.startsWith("/start") || p.startsWith("/rooms") || p.startsWith("/boards"),
+    match: (p: string) => p.startsWith("/start") || p.startsWith("/rooms") || p.startsWith("/homes/looks"),
   },
 ];
 
@@ -29,8 +30,20 @@ export function Header() {
     <header className="header">
       <div className="header-inner">
         <div className="header-left">
-          <Link href="/" aria-label="룸메이트 처음으로">
-            <Logo size={34} />
+          {/* 이미 첫 화면이면 링크가 아무것도 안 해서, 맨 위로 올린 뒤 새로 고친다 (추천·인기 상품을 다시 받는다) */}
+          <Link
+            href="/"
+            aria-label="룸메이트 처음으로"
+            onClick={(e) => {
+              if (pathname !== "/") return;
+              e.preventDefault();
+              // 새로 고친 뒤 브라우저가 예전 스크롤 위치로 돌아가지 않게
+              if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+              window.scrollTo(0, 0);
+              window.location.reload();
+            }}
+          >
+            <AnimatedLogo size={34} />
           </Link>
           <nav className="header-tabs" aria-label="주 메뉴">
             {TABS.map((tab) => {
@@ -48,7 +61,7 @@ export function Header() {
         <nav className="header-nav">
           <Link href="/me?tab=bookmarks" className="icon-link" aria-label="북마크">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 20.5s-7.5-4.6-9.6-9.2C.9 8 3 4.5 6.5 4.5c2 0 3.5 1.1 4.5 2.6 1-1.5 2.5-2.6 4.5-2.6 3.5 0 5.6 3.5 4.1 6.8-2.1 4.6-7.6 9.2-7.6 9.2z" />
+              <path d="M12 20.6 4.7 13.5C2.9 11.7 2.2 10.3 2.2 8.6 2.2 5.7 4.4 3.5 7.2 3.5c1.9 0 3.6.9 4.8 2.6 1.2-1.7 2.9-2.6 4.8-2.6 2.8 0 5 2.2 5 5.1 0 1.7-.7 3.1-2.5 4.9z" />
             </svg>
           </Link>
           <Link href="/cart" className="icon-link" aria-label={cartCount ? `장바구니 ${cartCount}개` : "장바구니"}>
@@ -120,7 +133,7 @@ function SearchBox() {
         <circle cx="11" cy="11" r="6.5" />
         <path d="M16 16l4.5 4.5" />
       </svg>
-      <input type="search" aria-label="쇼핑 검색" placeholder="쇼핑 검색 (예: 침대, 러그)" value={value} onChange={(e) => setValue(e.target.value)} />
+      <input type="search" aria-label="쇼핑 검색" placeholder="침대, 러그, 원목 협탁…" value={value} onChange={(e) => setValue(e.target.value)} />
     </form>
   );
 }
@@ -128,7 +141,7 @@ function SearchBox() {
 /** 프로필 버튼 → 드롭다운 (내 보드, 마이페이지, 로그아웃). 바깥을 누르거나 Esc 를 누르면 닫힌다 */
 function ProfileMenu({ nickname }: { nickname: string }) {
   const router = useRouter();
-  const { signOut } = useSession();
+  const { signOut, member } = useSession();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -163,7 +176,7 @@ function ProfileMenu({ nickname }: { nickname: string }) {
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        {nickname.slice(0, 1)}
+        <AvatarFace url={member?.avatarUrl} size={30} />
       </button>
       {open && (
         <div className="dropdown" role="menu">

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { boardKindName, createBoard, myBoards, pinProduct, type BoardKind, type BoardSummary } from "@/lib/boards";
 import { useSession } from "@/lib/session";
+import { Loading, Busy } from "./Loading";
 
 /**
  * "보드에 담기" 버튼 + 내 보드 고르기 팝오버.
@@ -135,7 +136,7 @@ export function SaveToBoard({
       {open && (
         <div className="save-board-pop" role="dialog" aria-label="담을 보드 고르기">
           <p className="save-board-head">어느 보드에 담을까요?</p>
-          {!boards && !error && <p className="muted small-text">불러오는 중…</p>}
+          {!boards && !error && <Loading label="불러오는 중" className="small-text" />}
           {boards && boards.length > 0 && (
             <ul className="save-board-list">
               {boards.map((b) => {
@@ -191,7 +192,7 @@ export function SaveToBoard({
                 onKeyDown={(e) => e.key === "Enter" && void makeAndSave()}
               />
               <button type="button" className="button small" disabled={busy !== null} onClick={() => void makeAndSave()}>
-                {busy === "new" ? "만드는 중…" : "만들고 담기"}
+                {busy === "new" ? <Busy label="만드는 중" /> : "만들고 담기"}
               </button>
             </div>
           )}

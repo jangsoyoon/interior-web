@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** 한글 조사: 받침이 있으면 a, 없으면 b */
 export function josa(word: string, a: string, b: string) {
@@ -13,8 +13,8 @@ export function validBox(box: number[] | null | undefined): box is number[] {
   return !!box && box.length === 4 && box[0] < box[2] && box[1] < box[3];
 }
 
-/** 사진 틀(4:3)과 같은 비율. CSS .flow-frame 의 aspect-ratio 와 맞춘다 */
-const FRAME_RATIO = 4 / 3;
+/** 틀 비율을 아직 재지 못했을 때 쓰는 값 (CSS .flow-frame 의 기본 4:3) */
+const DEFAULT_FRAME_RATIO = 4 / 3;
 
 export interface Spot {
   key: string;
@@ -32,11 +32,25 @@ export interface Spot {
  */
 export function PhotoSpots({ src, alt, spots }: { src: string; alt: string; spots: Spot[] }) {
   const [ratio, setRatio] = useState<number | null>(null);
+  const [frameRatio, setFrameRatio] = useState(DEFAULT_FRAME_RATIO);
   const [broken, setBroken] = useState(false);
+  const img = useRef<HTMLImageElement>(null);
+
+  // 틀 비율은 화면마다 다르다 (목록은 4:3 틀, 보드·핀 창은 사진 비율 그대로). 실제로 그려진 크기를 재서 쓴다
+  useEffect(() => {
+    const el = img.current;
+    if (!el) return;
+    const measure = () => el.clientWidth > 0 && el.clientHeight > 0 && setFrameRatio(el.clientWidth / el.clientHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ratio]);
 
   if (broken) return <div className="flow-empty">사진을 불러오지 못했어요</div>;
 
-  // 사진이 실제로 차지하는 영역 (틀 기준 %)
+  const FRAME_RATIO = frameRatio;
+  // 사진이 실제로 차지하는 영역 (틀 기준 %). 틀과 사진 비율이 같으면 여백 없이 0~100%
   const area = !ratio
     ? null
     : ratio > FRAME_RATIO
@@ -47,6 +61,7 @@ export function PhotoSpots({ src, alt, spots }: { src: string; alt: string; spot
     <div className="mood-photo">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        ref={img}
         src={src}
         alt={alt}
         onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}

@@ -8,23 +8,23 @@ import { useEffect, useState } from "react";
 import { ApiError } from "@/lib/api";
 import {
   brandHref,
-  tagHref,
   categoryName,
   getProduct,
   getRoomSet,
   recommendWith,
   similarProducts,
-  tagName,
   type Item,
   type ProductDetail,
   type RoomFor,
   type SetPiece,
 } from "@/lib/room";
 import { ComboPieces } from "@/components/ProductCards";
-import { BookmarkButton, CartButton, PriceText, ShopGrid } from "@/components/ShopCard";
+import { BookmarkCount, BuyNowButton, CartButton, PriceText, ShopGrid } from "@/components/ShopCard";
 import { ProductCarousel } from "@/components/ProductCarousel";
+import { ProductFacts } from "@/components/ProductFacts";
 import { usePreloadBookmarks } from "@/lib/shopping";
 import { useSession } from "@/lib/session";
+import { Loading } from "@/components/Loading";
 
 /** 한글 조사: 받침이 있으면 a, 없으면 b */
 function josa(word: string, a: string, b: string) {
@@ -107,14 +107,8 @@ export function ProductDetailView({ itemId }: { itemId: string }) {
       </section>
     );
   }
-  if (!product) return <p className="muted">불러오는 중…</p>;
+  if (!product) return <Loading label="불러오는 중" />;
 
-  // 같은 한글 이름(예: 다른 세부 색)이 겹치면 처음 것 하나만. 누르면 그 태그의 상품 목록으로
-  const tags = Array.from(
-    new Map(
-      [...product.styles, ...product.colors, ...product.materials, ...product.finishes].map((raw) => [tagName(raw), raw] as const),
-    ),
-  ).slice(0, 8);
   return (
     <div className="product-page">
       {room && (
@@ -133,43 +127,51 @@ export function ProductDetailView({ itemId }: { itemId: string }) {
           )}
         </div>
         <div className="product-info">
-          <p className="eyebrow">
-            <Link href={categoryHref(product.category)} className="eyebrow-link">
-              {categoryName(product.category)} <span aria-hidden="true">›</span>
-            </Link>
-          </p>
-          <h1 className="product-name">{product.name}</h1>
-          {product.brand && (
-            <Link href={brandHref(product.brand)} className="brand-link">
-              {product.brand} <span aria-hidden="true">›</span>
-            </Link>
-          )}
-          <PriceText krw={product.priceKrw} estimated={product.priceEstimated} large />
-          <div className="card-meta">
+          {/* 머리: 품목 · 이름 · 브랜드 · 리뷰 */}
+          <div className="product-head">
+            <div className="product-head-main">
+              <p className="eyebrow">
+                <Link href={categoryHref(product.category)} className="eyebrow-link">
+                  {categoryName(product.category)} <span aria-hidden="true">›</span>
+                </Link>
+              </p>
+              {/* 제목 줄: 이름 왼쪽, 하트(담은 수) 오른쪽 끝 */}
+              <div className="product-title-row">
+                <h1 className="product-name">{product.name}</h1>
+                <BookmarkCount itemId={product.itemId} />
+              </div>
+              {product.brand && (
+                <div className="product-sub">
+                  <Link href={brandHref(product.brand)} className="brand-link">
+                    {product.brand} <span aria-hidden="true">›</span>
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="product-price-row">
+            <PriceText krw={product.priceKrw} estimated={product.priceEstimated} large />
+            {/* 리뷰는 가격 줄 오른쪽 끝: 누르면 아래 리뷰로 */}
             {product.ratingCount > 0 && (
-              <a href="#reviews" className="muted small-text review-jump">
+              <a href="#reviews" className="review-jump">
                 리뷰 {product.ratingCount.toLocaleString()}개 보기
               </a>
             )}
           </div>
-          {product.itemId.startsWith("KR") && (
-            <p className="muted small-text">
-              출처: 조달청 나라장터 종합쇼핑몰 (공공데이터) · 사진은 공급업체 제공
-            </p>
-          )}
-          {tags.length > 0 && (
-            <div className="tags">
-              {tags.map(([ko, raw]) => (
-                <Link key={ko} href={tagHref(raw)} className="tag tag-link">
-                  {ko}
-                </Link>
-              ))}
-            </div>
-          )}
+
+          {/* 상품 정보 표: 아는 것만 보여 준다 */}
+          <ProductFacts product={product} />
+
+          {/* 장바구니 담기 · 바로 구매하기 반반 */}
           <div className="product-actions">
             <CartButton itemId={product.itemId} large label="장바구니 담기" />
-            <BookmarkButton itemId={product.itemId} large />
+            <BuyNowButton itemId={product.itemId} />
           </div>
+          {/* 출처는 맨 아래 작게 (상품 정보 사이에 끼지 않게) */}
+          {product.itemId.startsWith("KR") && (
+            <p className="product-source">출처: 조달청 나라장터 종합쇼핑몰 (공공데이터) · 사진은 공급업체 제공</p>
+          )}
         </div>
       </section>
 
@@ -179,7 +181,7 @@ export function ProductDetailView({ itemId }: { itemId: string }) {
         </h2>
         <p className="muted">사진과 색·소재가 닮은 같은 품목의 상품이에요.</p>
         {similarError && <p className="error">비슷한 상품을 불러오지 못했어요</p>}
-        {!similar && !similarError && <p className="muted">찾는 중…</p>}
+        {!similar && !similarError && <Loading label="찾는 중" />}
         {similar && similar.length === 0 && <p className="muted">비슷한 상품이 없어요.</p>}
         {similar && similar.length > 0 && (
           <ProductCarousel items={similar} room={room} roomFor={roomFor} />
@@ -195,7 +197,7 @@ export function ProductDetailView({ itemId }: { itemId: string }) {
           {room ? "내 방 분석을 바탕으로 이 상품을 중심에 두고 함께 둘 가구를 골랐어요." : "이 상품과 함께 두면 좋은 가구를 품목마다 골랐어요."}
         </p>
         {piecesError && <p className="error">{piecesError}</p>}
-        {!pieces && !piecesError && <p className="muted">어울리는 조합을 고르는 중…</p>}
+        {!pieces && !piecesError && <Loading label="어울리는 조합을 고르는 중" />}
         {pieces && pieces.length === 0 && <p className="muted">함께 추천할 품목이 없어요.</p>}
         {pieces && pieces.length > 0 && (
           <ComboPieces pieces={pieces} labelOf={categoryName} room={room} roomFor={roomFor} />

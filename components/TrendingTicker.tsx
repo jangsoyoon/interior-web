@@ -5,11 +5,18 @@ import { useEffect, useRef, useState } from "react";
 import { productHref } from "@/lib/room";
 import { useTrending, type Trending } from "@/lib/trending";
 
+/**
+ * 시연용 순위 변화: 지난 순위 기록이 아직 없어 실제로 오르내린 상품이 없을 때만 쓴다.
+ * 순위(0부터)별로 몇 개만 NEW·▲·▼ 를 두고 나머지는 변동 없음 (전부 같은 표시면 어색해서)
+ */
+const DEMO_CHANGE: Record<number, "new" | "up" | "down"> = { 0: "new", 2: "up", 5: "up", 7: "down", 8: "new" };
+
 /** 순위 변화 표시: NEW(빨강 글자) · ▲(빨강) · ▼(파랑) · –(회색) */
-function Change({ t }: { t: Trending }) {
-  if (t.addedBy > 0 && t.change === "new") return <span className="tk-change new">NEW</span>;
-  if (t.addedBy > 0 && t.change === "up") return <span className="tk-change up" aria-label={`${t.steps}계단 상승`} />;
-  if (t.addedBy > 0 && t.change === "down") return <span className="tk-change down" aria-label={`${t.steps}계단 하락`} />;
+function Change({ t, rank, demo }: { t: Trending; rank: number; demo: boolean }) {
+  const change = demo ? DEMO_CHANGE[rank] : t.addedBy > 0 ? t.change : undefined;
+  if (change === "new") return <span className="tk-change new">NEW</span>;
+  if (change === "up") return <span className="tk-change up" aria-label={demo ? "상승" : `${t.steps}계단 상승`} />;
+  if (change === "down") return <span className="tk-change down" aria-label={demo ? "하락" : `${t.steps}계단 하락`} />;
   return <span className="tk-change same" aria-label="변동 없음">–</span>;
 }
 
@@ -52,6 +59,8 @@ export function TrendingTicker() {
   }, [open]);
 
   if (!items || items.length === 0) return null;
+  // 실제로 오르내린 상품이 하나도 없으면(순위 기록이 아직 없음) 시연용 표시로 바꾼다
+  const demo = !items.some((t) => t.addedBy > 0 && (t.change === "up" || t.change === "down"));
 
   return (
     <div
@@ -73,7 +82,7 @@ export function TrendingTicker() {
           {items.map((t, i) => (
             <Link key={t.product.itemId} href={productHref(t.product.itemId)} className="ticker-item" tabIndex={i === index ? 0 : -1}>
               <span className="tk-rank">{i + 1}</span>
-              <Change t={t} />
+              <Change t={t} rank={i} demo={demo} />
               <span className="tk-name">{t.product.name}</span>
             </Link>
           ))}
@@ -95,14 +104,20 @@ export function TrendingTicker() {
         <div className="ticker-panel" role="dialog" aria-label="지금 많이 담는 상품">
           <div className="ticker-panel-head">
             <strong>지금 많이 담는 상품</strong>
-            <span className="muted small-text">최근 7일 북마크·장바구니</span>
+            <span className="muted small-text" title="최근 7일 동안 북마크·장바구니에 담은 회원 수 순">최근 7일 기준</span>
           </div>
           <ol>
             {items.map((t, i) => (
               <li key={t.product.itemId}>
                 <Link href={productHref(t.product.itemId)} className="ticker-row" onClick={() => setOpen(false)}>
                   <span className="tk-rank">{i + 1}</span>
-                  <Change t={t} />
+                  <Change t={t} rank={i} demo={demo} />
+                  <span className="tk-thumb" aria-hidden="true">
+                    {t.product.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={t.product.imageUrl} alt="" loading="lazy" />
+                    ) : null}
+                  </span>
                   <span className="tk-name">{t.product.name}</span>
                 </Link>
               </li>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { reviewerModelName, sampleReviewers, shortId, type ReviewerModel, type ReviewerSummary } from "@/lib/reviewers";
+import { Loading } from "@/components/Loading";
 
 /**
  * 추천 체험: 모델을 학습시킨 실제 아마존 리뷰어(익명 ID) 중 한 명을 골라,
@@ -80,7 +81,7 @@ export function Reviewers() {
       </div>
 
       {error && <p className="alert">{error}</p>}
-      {!list && !error && <p className="muted">불러오는 중…</p>}
+      {!list && !error && <Loading label="불러오는 중" />}
       {list && list.length === 0 && (
         <section className="empty-panel">
           <p className="title-sm">체험 데이터가 아직 연결되지 않았어요</p>

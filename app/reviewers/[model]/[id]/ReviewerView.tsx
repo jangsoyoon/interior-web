@@ -8,6 +8,7 @@ import { exploreReviewer, reviewerModelName, shortId, type ReviewerExploration, 
 import { usePreloadBookmarks } from "@/lib/shopping";
 import { useSession } from "@/lib/session";
 import { ShopCard, ShopGrid } from "@/components/ShopCard";
+import { Loading } from "@/components/Loading";
 
 /** 리뷰어 한 명: 왼쪽(위) 그동안 리뷰한 상품, 오른쪽(아래) 모델이 이 사람에게 추천하는 상품 */
 export function ReviewerView({ model, reviewerId }: { model: string; reviewerId: string }) {
@@ -36,7 +37,7 @@ export function ReviewerView({ model, reviewerId }: { model: string; reviewerId:
       </section>
     );
   }
-  if (!data) return <p className="muted">모델이 이 리뷰어의 취향을 계산하는 중…</p>;
+  if (!data) return <Loading label="모델이 이 리뷰어의 취향을 계산하는 중" />;
 
   const { reviewer, history, recommendations } = data;
   // 리뷰한 품목과 추천 품목이 얼마나 겹치는지 (모델이 같은 품목만 추천하는지 한눈에)

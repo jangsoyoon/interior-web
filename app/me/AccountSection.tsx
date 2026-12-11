@@ -1,5 +1,6 @@
 "use client";
 
+import { EditableAvatar } from "@/components/MemberAvatar";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSession } from "@/lib/session";
@@ -58,9 +59,7 @@ export function AccountSection({ onLeaving }: { onLeaving: () => void }) {
     <section className="account-section">
 
       <div className={editing ? "profile editing" : "profile"}>
-        <div className="avatar" aria-hidden="true">
-          {member.nickname.slice(0, 1)}
-        </div>
+        <EditableAvatar size={52} />
         <div className="profile-body">
           {editing ? (
             // 닉네임 바꾸기: 카드 안에서 입력칸을 한 줄 전체로, 안내는 그 아래, 버튼은 오른쪽 아래 (취소 · 저장)

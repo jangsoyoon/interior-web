@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { categoryName, productHref, won } from "@/lib/room";
 import type { MyReview } from "@/lib/reviewers";
+import { trackingOf } from "@/lib/tracking";
+import { DeliveryTracking } from "./DeliveryTracking";
 import { ORDER_STEPS, orderStatusLabel, type MyReview as MyReviewWritten, type Order, type WrittenReview } from "@/lib/orders";
 import type { ProductSummary } from "@/lib/shopping";
 import type { ReviewTarget } from "@/components/ReviewEditor";
 import { CartButton, ShopCard, ShopGrid } from "@/components/ShopCard";
+import { Loading, Busy } from "@/components/Loading";
 
 const dateText = (iso: string) => {
   const d = new Date(iso);
@@ -143,8 +146,10 @@ function statusLine(order: Order | null) {
   switch (order.status) {
     case "DELIVERED":
       return order.deliveredAt ? `배송 완료 · ${shortDate(order.deliveredAt)} 도착` : "배송 완료";
-    case "SHIPPING":
-      return "배송중 · 곧 도착해요";
+    case "SHIPPING": {
+      const here = trackingOf(order).here;
+      return here ? `배송중 · ${here}` : "배송중 · 곧 도착해요";
+    }
     case "PREPARING":
       return "상품 준비중";
     case "PLACED":
@@ -176,9 +181,10 @@ export function MyOrders({
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState<MyReview | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [tracking, setTracking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  if (!orders || !history || !written) return <p className="muted">불러오는 중…</p>;
+  if (!orders || !history || !written) return <Loading label="불러오는 중" />;
   const groups = groupsOf(orders, history);
   if (groups.length === 0) return <Empty title="아직 구매한 상품이 없어요" text="장바구니에서 주문하면 여기에 쌓여요." />;
 
@@ -201,7 +207,7 @@ export function MyOrders({
     <div className="orders">
       {justOrdered && (
         <p className="notice">
-          주문이 완료됐어요. 결제는 아직 붙이지 않은 테스트 주문이고, 배송 단계는 시연용으로 몇 분 안에 넘어가요. 배송이 끝나면 리뷰를 남겨 주세요.
+          주문이 완료됐어요. 배송은 시연용으로 몇 분 안에 진행돼요. "배송 조회"에서 상품이 어디쯤 왔는지 볼 수 있고, 배송이 끝나면 리뷰를 남겨 주세요.
         </p>
       )}
       {error && <p className="error">{error}</p>}
@@ -212,15 +218,22 @@ export function MyOrders({
             <div className="order-head">
               <h3 className="order-date">{dateText(group.at)}</h3>
               {order ? <OrderSteps order={order} /> : <span className="order-status">구매 확정</span>}
-              {order?.cancellable && (
-                <button
-                  type="button"
-                  className="link-button order-cancel"
-                  disabled={cancelling !== null}
-                  onClick={() => void cancel(order.orderId)}
-                >
-                  {cancelling === order.orderId ? "취소하는 중…" : "주문 취소"}
-                </button>
+              {order && order.status !== "CANCELLED" && (
+                <span className="order-head-actions">
+                  {order.cancellable && (
+                    <button
+                      type="button"
+                      className="link-button order-cancel"
+                      disabled={cancelling !== null}
+                      onClick={() => void cancel(order.orderId)}
+                    >
+                      {cancelling === order.orderId ? <Busy label="취소하는 중" /> : "주문 취소"}
+                    </button>
+                  )}
+                  <button type="button" className="order-track" onClick={() => setTracking(order.orderId)}>
+                    배송 조회
+                  </button>
+                </span>
               )}
             </div>
             {group.items.map((p) => {
@@ -279,6 +292,11 @@ export function MyOrders({
         );
       })}
 
+      {(() => {
+        const target = tracking ? orders.find((o) => o.orderId === tracking) : undefined;
+        return target ? <DeliveryTracking order={target} onClose={() => setTracking(null)} /> : null;
+      })()}
+
       <dialog
         ref={dialog}
         className="settings-dialog review-dialog"
@@ -330,7 +348,7 @@ export function MyReviews({
   history: MyReview[] | null;
   onWrite: (target: ReviewTarget, initial: MyReviewWritten | null) => void;
 }) {
-  if (!written || !history) return <p className="muted">불러오는 중…</p>;
+  if (!written || !history) return <Loading label="불러오는 중" />;
   const mine = new Set(written.map((w) => w.review.itemId));
   const rest = history.filter((h) => !mine.has(h.product.itemId));
   if (written.length + rest.length === 0)
@@ -397,7 +415,7 @@ export function MyReviews({
 
 export function MyBookmarks({ items, error }: { items: ProductSummary[] | null; error: string | null }) {
   if (error) return <p className="error">{error}</p>;
-  if (!items) return <p className="muted">불러오는 중…</p>;
+  if (!items) return <Loading label="불러오는 중" />;
   if (items.length === 0) return <Empty title="북마크한 상품이 없어요" text="상품 사진의 하트를 누르면 여기에 모여요." />;
   return (
     <ShopGrid>

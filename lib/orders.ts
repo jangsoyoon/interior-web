@@ -1,12 +1,12 @@
 "use client";
 
 import { api } from "./api";
-import { getCart, type ProductSummary } from "./shopping";
+import type { ProductSummary } from "./shopping";
 
 /**
  * 주문과 리뷰 쓰기.
- * 결제는 아직 없어서 주문하면 바로 주문 완료가 된다 (토스 결제를 붙이면 결제 승인 뒤로 옮긴다).
- * 주문 완료 → 상품 준비중 → 배송중 → 배송 완료 (시연용: 서버가 시간이 지나면 넘긴다). 배송 전까지 취소할 수 있다.
+ * 주문은 장바구니의 결제하기로 만든다 (lib/payments.ts: 토스 결제가 승인돼야 주문 완료). 결제 대기 주문은 목록에 오지 않는다.
+ * 주문 완료 → 상품 준비중 → 배송중 → 배송 완료 (시연용: 서버가 시간이 지나면 넘긴다). 배송 전까지 취소할 수 있다 (결제도 취소된다).
  * 리뷰는 산 상품에만: 배송 완료된 주문의 상품, 그리고 시연 회원은 학습 데이터에서 산 상품
  */
 
@@ -63,13 +63,6 @@ export interface ReviewEligibility {
 export interface WrittenReview {
   review: MyReview;
   product: ProductSummary | null;
-}
-
-/** 장바구니에서 고른 상품을 주문한다 (비우면 전부). 주문한 상품은 장바구니에서 빠지므로 개수를 다시 읽는다 */
-export async function placeOrder(itemIds: string[]): Promise<Order> {
-  const order = await api.post<Order>("/api/v1/me/orders", { itemIds });
-  await getCart().catch(() => undefined);
-  return order;
 }
 
 export const getOrders = () => api.get<Order[]>("/api/v1/me/orders");

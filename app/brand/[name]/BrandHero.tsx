@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { BrandProfile, TagCount } from "@/lib/brands";
 import { categoryName, productHref, tagHref, tagName } from "@/lib/room";
+import { Loading } from "@/components/Loading";
 
 const ORIGIN: Record<BrandProfile["origin"], string> = {
   DOMESTIC_PUBLIC: "국내 · 조달청 나라장터 등록 공급업체",
@@ -51,7 +52,7 @@ export function BrandHero({ brand, profile, loaded }: { brand: string; profile: 
       <div className="brand-hero-text">
         <p className="eyebrow-lg">BRAND{profile ? ` · ${ORIGIN[profile.origin]}` : ""}</p>
         <h1 className="display-sm">{name}</h1>
-        {!loaded && <p className="brand-intro muted">브랜드 정보를 불러오는 중…</p>}
+        {!loaded && <Loading label="브랜드 정보를 불러오는 중" className="brand-intro" />}
         {profile && (
           <>
             <div className="brand-intro">

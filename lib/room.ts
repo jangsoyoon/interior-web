@@ -30,12 +30,20 @@ export interface RoomAnalysis {
   failureReason: string | null;
   /** 분위기(추구미) 사진을 함께 올렸는지 */
   hasMoodPhoto?: boolean;
+  /** "더 찾아 줘"를 했지만 사진에서 못 찾은 품목 */
+  missedFinds?: string[];
+  /** 무슨 공간인지 (LIVING …)와 화면 이름 (거실 …). 고르지 않았으면 없다 */
+  space?: string | null;
+  spaceLabel?: string | null;
+  roomFor?: RoomFor | null;
 }
 
 export type PriceTier = "BUDGET" | "MID_RANGE" | "PREMIUM" | "LUXURY";
 
 export interface Item {
   itemId: string;
+  /** 누구용 상품: ADULT / KIDS / BABY (아이·아기 방 안내에 쓴다) */
+  audience?: string;
   name: string;
   category: string;
   imageUrl: string | null;
@@ -76,10 +84,17 @@ export interface RoomSet {
 /** 누구의 방인지: 어른 방에는 아이·아기 상품을 넣지 않는다 */
 export type RoomFor = "adult" | "kids" | "baby";
 
-export function requestAnalysis(room: File, mood?: File | null): Promise<RoomAnalysis> {
+export function requestAnalysis(
+  room: File,
+  mood?: File | null,
+  info?: { space?: string; roomFor?: RoomFor },
+): Promise<RoomAnalysis> {
   const form = new FormData();
   form.append("roomPhoto", room);
   if (mood) form.append("moodPhoto", mood);
+  // 무슨 공간인지 · 누가 쓰는지 (분석에 함께 저장돼 "내 공간"에서 다시 볼 수 있다)
+  if (info?.space) form.append("space", info.space);
+  if (info?.roomFor) form.append("roomFor", info.roomFor);
   return api.upload<RoomAnalysis>("/api/v1/room-analyses", form);
 }
 
@@ -137,6 +152,19 @@ export interface ProductDetail {
   audience: "ADULT" | "KIDS" | "BABY";
   priceKrw?: number | null;
   priceEstimated?: boolean;
+  /** 상품 설명에서 뽑은 크기·수납·조립 (없으면 null) */
+  spec?: ProductSpecInfo | null;
+}
+
+export interface ProductSpecInfo {
+  widthCm: number | null;
+  depthCm: number | null;
+  heightCm: number | null;
+  drawers: number | null;
+  shelves: number | null;
+  doors: number | null;
+  seats: number | null;
+  assembly: "none" | "easy" | "hard" | null;
 }
 
 export const getProduct = (itemId: string) => api.get<ProductDetail>(`/api/v1/products/${encodeURIComponent(itemId)}`);
@@ -385,4 +413,31 @@ export function photoUrl(analysis: RoomAnalysis, kind: "room" | "mood"): string 
   if (local) return local;
   if (kind === "mood" && !analysis.hasMoodPhoto) return null;
   return `/api/v1/room-analyses/${encodeURIComponent(analysis.analysisId)}/photos/${kind}`;
+}
+
+/**
+ * 시작 화면에서 "맞춤 아이템 보기"를 누르면 업로드를 기다리지 않고 바로 /rooms/new 로 넘어간다.
+ * 업로드 약속(Promise)은 여기 잠시 두고, /rooms/new 가 받아서 끝나면 결과 주소로 바꾼다.
+ * (같은 탭 안 화면 이동에서만 유지된다. 새로고침하면 없어지고 /start 로 돌아간다.)
+ */
+type PendingAnalysis = { promise: Promise<RoomAnalysis>; roomFor: RoomFor; retry: () => PendingAnalysis };
+let pendingAnalysis: PendingAnalysis | null = null;
+
+function upload(room: File, mood: File | null, info: { space?: string; roomFor: RoomFor }): PendingAnalysis {
+  const promise = requestAnalysis(room, mood, info).then((analysis) => {
+    rememberPreview(analysis.analysisId, URL.createObjectURL(room), mood ? URL.createObjectURL(mood) : undefined);
+    return analysis;
+  });
+  promise.catch(() => undefined);
+  return { promise, roomFor: info.roomFor, retry: () => upload(room, mood, info) };
+}
+
+export function startAnalysis(room: File, mood: File | null, info: { space?: string; roomFor: RoomFor }): void {
+  pendingAnalysis = upload(room, mood, info);
+}
+
+export function takePendingAnalysis(): PendingAnalysis | null {
+  const pending = pendingAnalysis;
+  pendingAnalysis = null;
+  return pending;
 }

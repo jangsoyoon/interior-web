@@ -6,13 +6,32 @@ export interface CategoryGroup {
   key: string;
   label: string;
   categories: string[];
+  /** 카테고리 페이지 위에 보여 줄 용도별 나눔 (예: 의자 → 책상용 · 식탁용 · 스툴) */
+  subs?: CategorySub[];
+}
+
+export interface CategorySub {
+  label: string;
+  categories: string[];
+  /** 같이 보면 좋은 카테고리 (예: 책상용 의자 → 책상) */
+  pair?: { label: string; href: string };
 }
 
 export const CATEGORY_GROUPS: CategoryGroup[] = [
   { key: "living", label: "소파·거실", categories: ["Sofas", "Accent Chairs", "Coffee Tables", "TV Stands"] },
   { key: "bedroom", label: "침실 가구", categories: ["Beds", "Mattresses", "Wardrobes", "Dressers", "Nightstands", "Vanities"] },
-  { key: "desk", label: "책상·의자", categories: ["Desks", "Desk Chairs"] },
-  { key: "dining", label: "식탁·의자", categories: ["Tables", "Chairs", "Stools", "Table & Chair Sets", "Table Benches"] },
+  { key: "desk", label: "책상", categories: ["Desks"] },
+  { key: "dining", label: "식탁", categories: ["Tables", "Table & Chair Sets", "Table Benches"] },
+  {
+    key: "chair",
+    label: "의자",
+    categories: ["Desk Chairs", "Chairs", "Stools"],
+    subs: [
+      { label: "책상용 의자", categories: ["Desk Chairs"], pair: { label: "어울리는 책상 보기", href: "/category/desk" } },
+      { label: "식탁 의자", categories: ["Chairs"], pair: { label: "어울리는 식탁 보기", href: "/category/dining" } },
+      { label: "스툴", categories: ["Stools"] },
+    ],
+  },
   { key: "storage", label: "수납·선반", categories: ["Bookcases", "Shoe Cabinets", "Floating Shelves", "Buffets & Sideboards", "Bookends"] },
   {
     key: "bedding",

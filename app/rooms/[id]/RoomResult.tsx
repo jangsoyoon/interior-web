@@ -1,15 +1,17 @@
 "use client";
 
+import { AnalyzingSignal } from "@/components/AnalyzingSignal";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CATEGORY_GROUPS } from "@/lib/categories";
 import { rememberRoom } from "@/lib/assistant";
+import { SPACES } from "@/lib/categories";
 import { ApiError } from "@/lib/api";
 import { PhotoSpots, validBox } from "@/components/PhotoSpots";
 import { ShopCard, ShopGrid } from "@/components/ShopCard";
 import { usePreloadBookmarks } from "@/lib/shopping";
 import { useSession } from "@/lib/session";
+import { savedSpaceOf } from "@/lib/spaces";
 import {
   anchorCategories,
   categoryName,
@@ -27,9 +29,9 @@ import {
   type RoomAnalysis,
   type RoomFor,
 } from "@/lib/room";
+import { Loading, Busy } from "@/components/Loading";
 
 const POLL_MS = 1500;
-const TABLEWARE = new Set(CATEGORY_GROUPS.filter((g) => g.key === "tableware").flatMap((g) => g.categories));
 
 /** 한글 조사: 받침이 있으면 a, 없으면 b (예: josa("침대", "과", "와") → "와") */
 function josa(word: string, a: string, b: string) {
@@ -49,6 +51,20 @@ interface Picker {
  * 흐름: 추구미 가구의 + 나 품목 검색으로 품목을 고른다 → 그 품목의 상품 목록 → 상품을 누르면 상세 화면,
  * 상세 화면 아래에서 그 상품과 어울리는 조합을 본다 (세트는 결과 화면이 아니라 상세 화면에서만)
  */
+/** 제목에 쓸 공간 이름: "거실" · "침실" … 모르거나 기타면 "공간" ("내 거실 분위기", "내 공간에 어울리는 침대") */
+function spaceWord(analysis: RoomAnalysis): string {
+  return analysis.spaceLabel && analysis.space !== "OTHER" ? analysis.spaceLabel : "공간";
+}
+
+/** 공간 종류(analysis.space: "BEDROOM" …)별로 먼저 보여 줄 품목. 모르면 빈 목록 (사진 속 순서 그대로) */
+function spaceCategories(space: string | null | undefined): string[] {
+  const key = { LIVING: "living", BEDROOM: "bedroom", DINING: "dining", WORKSPACE: "study" }[space ?? ""] ?? null;
+  return SPACES.find((s) => s.key === key)?.categories ?? [];
+}
+
+/** 서버(WeightedCompatibilityScoring.CURRENT_ROOM_REASON)가 지금 공간 가구와 맞는 상품에 붙이는 이유의 앞말 */
+const CURRENT_ROOM_REASON = "내 공간 가구와 같은";
+
 export function RoomResult({ analysisId }: { analysisId: string }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -58,8 +74,6 @@ export function RoomResult({ analysisId }: { analysisId: string }) {
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [picker, setPicker] = useState<Picker | null>(null);
-  /** 사용자가 목록을 닫았으면 다시 자동으로 열지 않는다 */
-  const [closed, setClosed] = useState(false);
 
   // 분석이 끝날 때까지 1.5초마다 묻는다
   // 쇼핑 도우미가 "내 방과 어울리는지" 볼 수 있게 마지막으로 본 내 방을 기억한다
@@ -86,19 +100,11 @@ export function RoomResult({ analysisId }: { analysisId: string }) {
     };
   }, [analysisId]);
 
-  const moodCategories = Array.from(
-    new Set((analysis?.profile?.furniture ?? []).filter((f) => f.source === "mood").map((f) => f.category)),
-  );
-  // 추구미 사진 속 가구가 있으면 첫 가구의 목록을 바로 열어 둔다 (빈 화면 대신)
-  useEffect(() => {
-    if (analysis?.status === "DONE" && !picker && !closed && moodCategories[0]) {
-      setPicker({ category: moodCategories[0], mode: "mood" });
-    }
-  }, [analysis?.status, picker, closed, moodCategories]);
+  // 처음에는 아무 가구도 골라 두지 않는다 (사용자가 + 나 품목을 직접 누를 때 목록이 열린다)
 
   const choose = (next: Picker) => {
-    setClosed(false);
-    setPicker((p) => (p?.mode === next.mode && p.category === next.category ? p : next));
+    // 고른 칩·+ 를 다시 누르면 해제 (아래 상품 목록도 닫힌다)
+    setPicker((p) => (p?.mode === next.mode && p.category === next.category ? null : next));
   };
   const changeRoomFor = (key: RoomFor) => router.replace(`/rooms/${analysisId}?for=${key}`, { scroll: false });
 
@@ -108,8 +114,9 @@ export function RoomResult({ analysisId }: { analysisId: string }) {
     return (
       <section className="panel narrow center">
         <div className="spinner" aria-hidden="true" />
-        <p className="title-sm">사진을 살펴보고 있어요</p>
-        <p className="muted small-text">방의 분위기와 가구를 읽는 중이에요. 보통 10~30초 걸려요.</p>
+        <AnalyzingSignal />
+        <p className="title-sm">사진을 분석하고 있어요</p>
+        <p className="muted small-text">공간의 분위기와 가구를 읽는 중이에요. 보통 10~30초 걸려요.</p>
         {slow && <p className="error small-text">평소보다 오래 걸려요. 분석 서버(워커)가 켜져 있는지 확인해 주세요.</p>}
       </section>
     );
@@ -136,7 +143,6 @@ export function RoomResult({ analysisId }: { analysisId: string }) {
         <CategorySearch
           analysis={analysis}
           active={picker?.mode === "room" ? picker.category : null}
-          autoPick={!picker && !closed}
           onPick={(category) => choose({ category, mode: "room" })}
         />
       </RoomFlow>
@@ -145,13 +151,11 @@ export function RoomResult({ analysisId }: { analysisId: string }) {
         <CenterPicker
           key={`${picker.mode}-${picker.category}-${roomFor}`}
           analysisId={analysisId}
+          spaceWord={spaceWord(analysis)}
           roomFor={roomFor}
           onRoomFor={changeRoomFor}
           picker={picker}
-          onClose={() => {
-            setPicker(null);
-            setClosed(true);
-          }}
+          onClose={() => setPicker(null)}
         />
       )}
     </div>
@@ -194,12 +198,12 @@ function AddMoodLater({ analysis, roomSrc }: { analysis: RoomAnalysis; roomSrc: 
   return (
     <div className="add-mood">
       <div>
-        <p className="add-mood-title">추구미 사진도 있나요?</p>
+        <p className="add-mood-title">원하는 스타일 사진도 있나요?</p>
         <p className="muted small-text">이렇게 꾸미고 싶은 방 사진을 올리면 그 분위기와 가구를 닮은 상품을 골라 드려요.</p>
         {error && <p className="error small-text">{error}</p>}
       </div>
       <button type="button" className="button outline" disabled={busy || !roomSrc} onClick={() => input.current?.click()}>
-        {busy ? "올리는 중…" : "추구미 사진 올리기"}
+        {busy ? <Busy label="올리는 중" /> : "원하는 스타일 사진 올리기"}
       </button>
       <input
         ref={input}
@@ -264,12 +268,12 @@ function RoomFlow({
       <section className="room-top">
         <div className="room-top-photo">
           <div className="flow-frame">
-            <RoomPhoto src={roomSrc} />
+            <RoomPhoto src={roomSrc} analysisId={analysis.analysisId} />
           </div>
         </div>
         <div className="room-top-side">
           <div className="room-top-head">
-            <p className="room-top-title">내 방 분위기</p>
+            <p className="room-top-title">내 {spaceWord(analysis)} 분위기</p>
             <p className="muted small-text">사진에서 읽은 스타일·색·소재예요. 이 분위기에 어울리는 상품을 골라 드려요.</p>
           </div>
           {mood.length > 0 && (
@@ -290,11 +294,11 @@ function RoomFlow({
 
   return (
     <section className="flow">
-      <p className="flow-label flow-room-label">내 방 사진</p>
-      <p className="flow-label flow-mood-label">추구미</p>
+      <p className="flow-label flow-room-label">내 공간 사진</p>
+      <p className="flow-label flow-mood-label">원하는 스타일</p>
 
       <div className="flow-frame flow-room">
-        <RoomPhoto src={roomSrc} />
+        <RoomPhoto src={roomSrc} analysisId={analysis.analysisId} />
       </div>
 
       <div className="flow-arrow" aria-hidden="true">
@@ -307,7 +311,7 @@ function RoomFlow({
         {moodSrc ? (
           <PhotoSpots
             src={moodSrc}
-            alt="추구미 사진"
+            alt="원하는 스타일 사진"
             spots={spotted.map((f, i) => ({
               key: `${f.category}-${i}`,
               box: f.box!,
@@ -327,7 +331,7 @@ function RoomFlow({
                 ))}
               </div>
             ) : (
-              "추구미 사진 없이 내 방 분위기로 골랐어요"
+              "원하는 스타일 사진 없이 내 공간 분위기로 골랐어요"
             )}
           </div>
         )}
@@ -338,7 +342,7 @@ function RoomFlow({
       )}
 
       {unspotted.length > 0 && (
-        <div className="flow-picks" role="group" aria-label="추구미 속 가구">
+        <div className="flow-picks" role="group" aria-label="원하는 스타일 사진 속 가구">
           {unspotted.map((category) => {
             const on = active === category;
             return (
@@ -369,13 +373,10 @@ function RoomFlow({
 function CategorySearch({
   analysis,
   active,
-  autoPick,
   onPick,
 }: {
   analysis: RoomAnalysis;
   active: string | null;
-  /** 아직 아무것도 고르지 않았으면 내 방 사진 속 첫 가구를 골라 둔다 */
-  autoPick: boolean;
   onPick: (category: string) => void;
 }) {
   const [categories, setCategories] = useState<string[]>([]);
@@ -391,15 +392,14 @@ function CategorySearch({
       stopped = true;
     };
   }, []);
-  const inRoom = Array.from(new Set((analysis.profile?.furniture ?? []).map((f) => f.category))).filter((c) =>
-    categories.includes(c),
-  );
+  // 무슨 공간인지 알면 그 공간 품목부터 (침실이면 침대·협탁·이불 …), 사진에 없어도 그 공간에서 많이 찾는 품목을 칩으로 더 보여 준다
+  const spaceCats = spaceCategories(analysis.space);
+  const rank = (c: string) => (spaceCats.includes(c) ? spaceCats.indexOf(c) : spaceCats.length);
+  const inRoom = Array.from(new Set((analysis.profile?.furniture ?? []).map((f) => f.category)))
+    .filter((c) => categories.includes(c))
+    .sort((a, b) => rank(a) - rank(b));
+  const forSpace = spaceCats.filter((c) => categories.includes(c) && !inRoom.includes(c)).slice(0, Math.max(0, 6 - inRoom.length));
   const found = searchCategories(query, categories).slice(0, 8);
-  // 처음 열어 둘 목록은 가구만 (사진에서 그릇 같은 소품을 잘못 읽어도 식기가 먼저 뜨지 않게)
-  const first = inRoom.find((c) => !TABLEWARE.has(c));
-  useEffect(() => {
-    if (autoPick && first) onPick(first);
-  }, [autoPick, first, onPick]);
   const pick = (c: string) => {
     onPick(c);
     setQuery("");
@@ -414,8 +414,12 @@ function CategorySearch({
   return (
     <section className="category-search">
       <p className="category-search-title">어떤 가구를 찾고 있나요?</p>
-      {inRoom.length > 0 && (
-        <p className="muted small-text category-search-hint">사진에서 찾은 가구예요. 고르면 바로 아래에 내 방과 어울리는 상품이 나와요.</p>
+      {(inRoom.length > 0 || forSpace.length > 0) && (
+        <p className="muted small-text category-search-hint">
+          {forSpace.length > 0 && analysis.spaceLabel
+            ? `사진에서 찾은 가구와 ${analysis.spaceLabel}에서 많이 찾는 품목이에요. 고르면 바로 아래에 내 공간과 어울리는 상품이 나와요.`
+            : "사진에서 찾은 가구예요. 고르면 바로 아래에 내 공간과 어울리는 상품이 나와요."}
+        </p>
       )}
       <div className="pick-row">
         {inRoom.map((c) => (
@@ -429,8 +433,19 @@ function CategorySearch({
             {categoryName(c)}
           </button>
         ))}
+        {forSpace.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={active === c}
+            className={active === c ? "pick-chip on" : "pick-chip"}
+            onClick={() => onPick(c)}
+          >
+            {categoryName(c)}
+          </button>
+        ))}
         {/* 사진에 없던 품목을 골랐으면 그것도 칩으로 보여 준다 */}
-        {active && !inRoom.includes(active) && (
+        {active && !inRoom.includes(active) && !forSpace.includes(active) && (
           <button type="button" aria-pressed className="pick-chip on">
             {categoryName(active)}
           </button>
@@ -508,12 +523,15 @@ function CategorySearch({
 /** 고른 품목의 상품 목록. 상품을 누르면 상세 화면에서 그 상품과 어울리는 조합을 본다 */
 function CenterPicker({
   analysisId,
+  spaceWord,
   roomFor,
   onRoomFor,
   picker,
   onClose,
 }: {
   analysisId: string;
+  /** "거실" · "침실" … 모르면 "공간" */
+  spaceWord: string;
   roomFor: RoomFor;
   onRoomFor: (key: RoomFor) => void;
   picker: Picker;
@@ -539,10 +557,12 @@ function CenterPicker({
   return (
     <section className="picker list">
       <div className="picker-head">
-        <p className="picker-title">
-          {picker.mode === "mood" ? `추구미 속 ${name}${josa(name, "과", "와")} 닮은 ${name}` : `내 방에 어울리는 ${name}`}
-          <span className="muted small-text"> · 상품을 누르면 자세히 보고, 어울리는 조합까지 볼 수 있어요</span>
-        </p>
+        <div className="picker-heading">
+          <p className="picker-title">
+            {picker.mode === "mood" ? `원하는 스타일 속 ${name}${josa(name, "과", "와")} 닮은 ${name}` : `내 ${spaceWord}에 어울리는 ${name}`}
+          </p>
+          <p className="picker-sub muted">상품을 누르면 자세히 보고, 어울리는 조합까지 볼 수 있어요</p>
+        </div>
         <div className="picker-tools">
           <div className="chips" role="radiogroup" aria-label="누구의 방">
             {(Object.keys(roomForName) as RoomFor[]).map((key) => (
@@ -561,12 +581,29 @@ function CenterPicker({
         </div>
       </div>
       {failed && <p className="error small-text">상품을 불러오지 못했어요</p>}
-      {!items && !failed && <p className="muted small-text">불러오는 중…</p>}
+      {!items && !failed && <Loading label="불러오는 중" className="small-text" />}
       {items && items.length === 0 && <p className="muted small-text">이 품목에 고를 수 있는 상품이 없어요</p>}
+      {/* 아이·아기 방인데 그 방 전용 상품이 하나도 없으면 어른 방과 같은 목록이 된다 → 왜 같은지 한 줄로 알린다 */}
+      {items && items.length > 0 && roomFor !== "adult" && !items.some((i) => i.audience === roomFor.toUpperCase()) && (
+        <p className="audience-note">
+          {roomForName[roomFor]} 전용 {name}
+          {josa(name, "이", "가")} 아직 적어서 누구나 쓰는 상품을 보여 드려요
+        </p>
+      )}
       {items && items.length > 0 && (
         <ShopGrid>
           {items.map((item) => (
-            <ShopCard key={item.itemId} product={item} room={analysisId} roomFor={roomFor} />
+            <ShopCard
+              key={item.itemId}
+              product={item}
+              room={analysisId}
+              roomFor={roomFor}
+              footer={
+                picker.mode === "mood" && item.reasons.some((r) => r.startsWith(CURRENT_ROOM_REASON)) ? (
+                  <span className="fit-badge">내 공간과도 어울려요</span>
+                ) : undefined
+              }
+            />
           ))}
         </ShopGrid>
       )}
@@ -575,9 +612,24 @@ function CenterPicker({
 }
 
 /** 내 방 사진. 서버 사진을 못 받으면(지워졌거나 서버 꺼짐) 빈 칸에 안내를 띄운다 */
-function RoomPhoto({ src }: { src: string | null }) {
+/**
+ * 내 공간 사진. 보드에 올린 사진은 분석 주소로는 보이지 않으니(남이 주소로 못 보게 막아 둠),
+ * 못 불러오면 내 공간에 저장된 사진인지 보고 주인 전용 주소로 다시 그린다
+ */
+function RoomPhoto({ src, analysisId }: { src: string | null; analysisId: string }) {
+  const [current, setCurrent] = useState(src);
   const [broken, setBroken] = useState(false);
-  if (!src || broken) return <div className="flow-empty">사진을 불러오지 못했어요</div>;
+  const retried = useRef(false);
+
+  function fallback() {
+    if (retried.current) return setBroken(true);
+    retried.current = true;
+    savedSpaceOf(analysisId)
+      .then((space) => (space ? setCurrent(space.photoUrl) : setBroken(true)))
+      .catch(() => setBroken(true));
+  }
+
+  if (!current || broken) return <div className="flow-empty">사진을 불러오지 못했어요</div>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="내 방 사진" onError={() => setBroken(true)} />;
+  return <img src={current} alt="내 공간 사진" onError={fallback} />;
 }

@@ -84,6 +84,20 @@ export function listProducts(params: {
   return api.get<ProductSummary[]>(`/api/v1/products?${query(q)}`);
 }
 
+/** 목록과 같은 조건(품목·가격·검색어·브랜드·태그)의 전체 상품 수. 정렬·쪽은 상관없다 */
+export async function countProducts(params: Omit<Parameters<typeof listProducts>[0], "offset" | "limit" | "sort">): Promise<number> {
+  const q: Record<string, string> = {};
+  if (params.brand) q.brand = params.brand;
+  if (params.tag) q.tag = params.tag;
+  if (params.minPrice != null) q.minPrice = String(params.minPrice);
+  if (params.maxPrice != null) q.maxPrice = String(params.maxPrice);
+  if (params.category) q.category = params.category;
+  if (params.categories?.length) q.categories = params.categories.join("|");
+  if (params.keyword) q.query = params.keyword;
+  const res = await api.get<{ count: number }>(`/api/v1/products/count?${query(q)}`);
+  return res.count;
+}
+
 // ── 작은 저장소 (장바구니 개수·북마크 여부) ──
 
 const listeners = new Set<() => void>();
@@ -153,6 +167,10 @@ export function useCartCount(loggedIn: boolean): number | null {
 // ── 북마크 ──
 
 export const getBookmarks = () => api.get<ProductSummary[]>("/api/v1/me/bookmarks");
+
+/** 이 상품을 하트로 담은 사람 수 (로그인 없이) */
+export const bookmarkCount = (itemId: string) =>
+  api.get<{ count: number }>(`/api/v1/products/${encodeURIComponent(itemId)}/bookmark-count`).then((r) => r.count);
 
 /** 목록에 보이는 상품들의 북마크 여부를 한 번에 읽어 둔다 (이미 아는 상품은 건너뛴다) */
 export async function loadBookmarks(itemIds: string[]) {

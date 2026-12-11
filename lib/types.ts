@@ -8,6 +8,9 @@ export interface Member {
   joinedAt: string;
   /** 행동 기록용 가명 키 */
   interactionKey: string;
+  memberId?: string;
+  /** 프로필 사진 주소. 없으면 기본 버섯집 아이콘 */
+  avatarUrl?: string | null;
 }
 
 export const providerLabel: Record<Provider, string> = {

@@ -1,0 +1,359 @@
+/*
+ * 내 공간 · 보드 사진 설정 · 집 구경 표시 · 빈 화면 스타일.
+ * globals.css 와 따로 둔다 (다른 작업이 globals.css 를 통째로 덮어써도 이 파일은 남게)
+ */
+
+/* ── 집 구경 카드: 순위 = 왼쪽 위, 저장 수 = 왼쪽 아래, 실제 집 = 오른쪽 아래, 내 사진 = 오른쪽 위 ── */
+.pin-image .home-badge { top: auto; left: auto; right: 10px; bottom: 10px; }
+.pin-card { position: relative; }
+.pin-mine { position: absolute; top: 10px; right: 10px; z-index: 3; display: inline-flex; align-items: center; height: 26px; padding: 0 11px; border-radius: 999px; background: rgba(42, 27, 25, 0.82); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: -0.01em; pointer-events: none; }
+.pin-mine.static { position: static; height: 34px; padding: 0 16px; font-size: 13px; background: var(--ink); pointer-events: auto; }
+
+/* ── 핀 상세: 위 = 안내 문구 · 저장 / 아래 = 올린 사람 · 팔로우 … 실제 집 · 저장 수 ── */
+.pin-card-top { justify-content: space-between; }
+.pin-caption-slot { min-width: 0; }
+.pin-caption-slot .board-photo-caption { margin: 0; padding: 0; border: 0; }
+.pin-card-owner .pin-follow.sm { margin-left: 4px; }
+.pin-owner-right { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+.pin-save-total { display: inline-flex; align-items: center; gap: 4px; color: var(--soft); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pin-save-total svg { color: var(--red); }
+
+/* ── 보드 사진 창 오른쪽 위 설정 한 줄: [집|별] 종류 · 내 공간 상태 ……… 집 구경 스위치 | 휴지통 ── */
+.photo-settings { display: flex; flex-wrap: nowrap; align-items: center; gap: 14px; min-height: 40px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.photo-settings-text { display: flex; flex-direction: row; align-items: center; gap: 8px; min-width: 0; margin: 0 auto 0 0; white-space: nowrap; }
+.photo-settings-text strong { color: var(--ink); font-size: 14px; font-weight: 800; }
+.photo-settings-text .photo-kind-saved { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; background: #fdf0ed; color: var(--red); font-size: 12px; font-weight: 700; text-decoration: none; }
+.photo-settings .share-switch { flex: none; }
+.photo-settings-sep { flex: none; width: 1px; height: 20px; background: var(--line); }
+.photo-remove { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #a89a95; cursor: pointer; appearance: none; }
+.photo-remove:hover { background: #f6f1ef; color: var(--red); }
+.photo-remove svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.photo-remove-confirm { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: 13px; white-space: nowrap; }
+.board-dialog-body .board-side > .photo-settings:first-child { padding-right: 56px; }
+/* 넓은 화면: 설정 줄을 닫기(×) 버튼과 같은 높이에 */
+@media (min-width: 1201px) { .board-dialog-body .board-side > .photo-settings:first-child { margin-top: -15px; } }
+.board-photo-caption .link-plain { color: var(--red); font-weight: 700; }
+
+/* ── 내 공간에도 저장할까요? / 옮기기 겹침 팝업 / 중복 안내 ── */
+.space-ask-lead { margin: 0; }
+dialog.move-ask { width: min(620px, calc(100vw - 32px)); }
+dialog.move-ask .photo-ask-foot { border-top: 0; background: #fff; }
+.space-dupe-note { margin: 0 0 4px; padding: 10px 14px; border-radius: 12px; background: #fdf6f4; color: var(--ink); font-size: 13px; line-height: 1.5; }
+
+/* ── 내 공간 추가·고치기 팝업 (사진 올리기 팝업과 같은 틀) ── */
+dialog.space-form { width: min(760px, calc(100vw - 32px)); }
+.space-form .photo-ask-main { grid-template-columns: 260px 1fr; }
+.space-form-photo { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.space-form .photo-ask-img { width: 260px; height: 260px; }
+.space-form-remove { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: #75625f; cursor: pointer; box-shadow: 0 1px 4px rgba(42, 27, 25, 0.14); }
+.space-form-remove:hover { background: #fff; color: var(--ink); }
+.space-form-remove svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.space-form-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 260px; height: 260px; border: 2px dashed #dccfca; border-radius: 14px; background: #fcfaf9; color: var(--soft); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.space-form-pick span { color: var(--red); font-size: 26px; font-weight: 400; }
+.space-form .space-save-input { width: 100%; }
+.space-form-hint { margin-left: 6px; color: var(--red); font-size: 12.5px; font-weight: 600; }
+.space-form .photo-ask-foot { flex-wrap: wrap; }
+.space-form-delete { margin-right: auto; color: var(--soft); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.space-form-delete:hover { color: var(--red); }
+.space-form-confirm { margin-right: auto; color: var(--ink); font-size: 13.5px; }
+@media (max-width: 640px) { .space-form .photo-ask-main { grid-template-columns: 1fr; } .space-form .photo-ask-img, .space-form-pick { width: 100%; } }
+
+/* ── 내 공간 카드: 사진은 칸을 꽉 채우고(버튼 기본 테두리 없앰), 아래 줄은 세로 가운데 ── */
+.my-space-card { overflow: visible; }
+.my-space-photo-wrap { position: relative; }
+button.my-space-photo { display: block; width: 100%; aspect-ratio: 4 / 3; margin: 0; padding: 0; border: 0; border-radius: 15px 15px 0 0; background: #f6f4f2; overflow: hidden; cursor: zoom-in; appearance: none; font: inherit; }
+button.my-space-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.my-space-name { color: var(--ink); font-weight: 800; }
+.my-space-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; margin-top: auto; }
+.my-space-foot .my-space-go { display: inline-flex; align-items: center; margin: 0; line-height: 1; }
+.my-space-foot .share-switch { align-items: center; }
+.my-space-foot .share-switch-text { line-height: 1; }
+
+/* ── 내 공간 크게 보기: 사진 전체 + 왼쪽 아래 그림자 위 이름 ── */
+dialog.space-lightbox { position: fixed; max-width: min(1100px, calc(100vw - 48px)); max-height: calc(100vh - 48px); margin: auto; padding: 0; border: 0; border-radius: 20px; background: #000; overflow: hidden; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35); }
+dialog.space-lightbox::backdrop { background: rgba(20, 14, 13, 0.72); }
+.space-lightbox img { display: block; max-width: 100%; max-height: calc(100vh - 48px); margin: 0 auto; object-fit: contain; }
+.space-lightbox-title { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 64px 24px 20px; background: linear-gradient(to top, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0)); color: #fff; pointer-events: none; }
+.space-lightbox-title strong { font-size: 18px; font-weight: 800; }
+.space-lightbox-title span { font-size: 13px; opacity: 0.85; }
+.space-lightbox-close { position: absolute; top: 12px; right: 12px; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: var(--ink); cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }
+.space-lightbox-close svg { fill: none; stroke: currentColor; stroke-width: 2; }
+
+/* ── 보드 사진 창이 좁을 때 사진이 글 위에 겹치지 않게 ── */
+@media (max-width: 1200px) {
+  .board-dialog-body { grid-template-columns: 1fr; }
+  .board-dialog-body .board-photo-detail { position: static; }
+}
+
+/* ── 빈 화면 (장바구니·주문 등): 제목과 설명은 붙이고 버튼만 띄운다 ── */
+.empty-panel { gap: 0; padding: 64px 16px; }
+.empty-panel > p { margin: 0; }
+.empty-panel > .title-sm { color: var(--ink); font-size: 18px; font-weight: 800; }
+.empty-panel > .muted { margin-top: 8px; font-size: 14.5px; }
+.empty-panel > .button { margin-top: 24px; }
+
+/* 내 사진 표시: 글자 대신 순위 동그라미와 같은 크기의 사람 아이콘 (저장 버튼 자리라 크게 두지 않는다) */
+.pin-mine { width: 28px; height: 28px; padding: 0; justify-content: center; border-radius: 50%; background: rgba(255, 255, 255, 0.92); color: var(--ink); box-shadow: 0 1px 4px rgba(42, 27, 25, 0.15); }
+.pin-mine svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.pin-mine.static { width: auto; height: 34px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: #fff; }
+
+/* 휴지통: 조금 더 크게 */
+.photo-remove { width: 40px; height: 40px; color: #8f817c; }
+
+/* ── 핀 상세 위: [🔖 N] [내 보드에 저장] — 저장 수 알약을 저장 버튼과 같은 높이로 ── */
+.pin-top-actions { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.pin-top-actions .pin-save-total { height: 40px; padding: 0 14px; border-radius: 999px; background: #f6f1ef; color: var(--ink); font-size: 14px; }
+.pin-card-top .pin-save-button { height: 40px; padding: 0 18px; }
+.pin-top-actions .pin-mine.static { height: 40px; }
+
+/* ── 집 구경 카드 위 표시들: 저장됨 · 실제 집 · 순위 · 내 사진을 같은 크기(28px)로 ── */
+.pin-save-float .pin-save-button { height: 28px; padding: 0 11px; font-size: 12px; box-shadow: 0 1px 4px rgba(42, 27, 25, 0.18); }
+.pin-image .home-badge { height: 28px; padding: 0 11px 0 9px; font-size: 12px; }
+.pin-rank { height: 28px; min-width: 28px; font-size: 13px; }
+
+/* ── 보드 사진 창 오른쪽 위: [휴지통] [×] 같은 모양 동그라미 ── */
+.board-dialog-actions { position: absolute; top: 16px; right: 62px; z-index: 3; display: flex; gap: 8px; }
+.board-dialog-trash { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: #f4efed; color: #5f5450; cursor: pointer; }
+.board-dialog-trash:hover { background: #fbe3de; color: var(--red); }
+.board-dialog-trash svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.board-dialog-body .board-side > .photo-settings:first-child { padding-right: 104px; }
+.photo-settings-text .muted { font-size: 12.5px; }
+
+/* 팝업 제목에 준 초점은 보이지 않게 (키보드 사용 때만 칩에 테두리) */
+.photo-ask-head h2:focus { outline: none; }
+.space-guess-chip:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+/* ── 구매 기록 한 줄: 사진 크게, 줄 사이 여유, 버튼 칸 넓게 ── */
+.order-row { grid-template-columns: 96px minmax(0, 1fr) 132px; gap: 22px; padding: 22px 0; align-items: center; }
+.order-row .order-thumb { width: 96px; height: 96px; }
+.order-body { gap: 6px; }
+.order-body .shop-card-eyebrow { font-size: 12.5px; }
+.order-name { font-size: 15px; line-height: 1.45; }
+.order-body .price { margin-top: 2px; font-size: 16px; }
+.order-line-status { margin-top: 2px; font-size: 13.5px; }
+.order-actions { gap: 8px; }
+.order-actions .button, .order-actions .cart-button { width: 100%; justify-content: center; }
+@media (max-width: 720px) {
+  .order-row { grid-template-columns: 72px minmax(0, 1fr); gap: 14px; }
+  .order-row .order-thumb { width: 72px; height: 72px; }
+  .order-actions { grid-column: 1 / -1; flex-direction: row; }
+}
+
+/* 구매 기록 사진: 칸 안에 상품 전체가 보이게 (홈 상품 카드처럼). 그리드 칸에서 height:100% 가 안 먹어 위아래가 잘렸다 */
+.order-thumb { position: relative; }
+.order-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 8px; object-fit: contain; }
+
+/* ── 주문/결제 팝업의 주문 상품: 줄마다 선으로 나누고, 사진은 흰 칸 안에 상품 전체가 보이게, 금액은 오른쪽 끝 맞춤 ── */
+.order-lines { gap: 0; }
+.order-line { grid-template-columns: 64px minmax(0, 1fr) 96px; gap: 16px; padding: 14px 0; }
+.order-line + .order-line { border-top: 1px solid var(--line); }
+.order-line:first-child { padding-top: 4px; }
+.order-line-image { position: relative; width: 64px; height: 64px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.order-line-image img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 6px; object-fit: contain; }
+.order-line-info { gap: 5px; }
+.order-line-name { font-size: 14.5px; font-weight: 700; }
+.order-line-meta { font-variant-numeric: tabular-nums; }
+.order-line-price { justify-self: end; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* ── 보드 사진 창: 휴지통은 배경 없는 아이콘으로 (닫기 동그라미와 똑같이 나란히 있지 않게) ── */
+.board-dialog-actions { right: 66px; }
+.board-dialog-trash { background: transparent; color: #9a8c87; }
+.board-dialog-trash:hover { background: #f6f1ef; color: var(--red); }
+
+/* ── 내 공간 옮기기: 따라오는 건 작은 이름표, 놓을 칸은 화면 아래 한 줄 ── */
+.space-drag-ghost { position: fixed; top: -200px; left: -200px; padding: 9px 14px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; box-shadow: 0 6px 18px rgba(42, 27, 25, 0.25); }
+.space-move-tray { bottom: 24px; width: min(760px, calc(100vw - 32px)); padding: 14px 16px 16px; border-radius: 18px; }
+.space-move-tray .space-move-title { margin-bottom: 10px; color: var(--soft); font-size: 13px; font-weight: 500; }
+.space-move-tray .space-move-title b { color: var(--ink); font-weight: 800; }
+.space-move-tray ul { gap: 8px; }
+.space-move-tray .space-move-target { height: 64px; border-width: 1.5px; border-radius: 14px; }
+.space-move-tray .space-move-target strong { font-size: 14px; }
+.space-move-tray .space-move-target small { font-size: 11.5px; }
+.space-move-tray .space-move-target.over { transform: none; }
+
+/* ── 보드 사진 칸 위 표시: 왼쪽 위 = 우리 집(집 아이콘), 오른쪽 위 = 저장됨(늘) · 삭제(마우스 올릴 때) ── */
+.kind-icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; }
+.board-tile-kind { position: absolute; top: 10px; left: 10px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.94); color: #a8382c; box-shadow: 0 1px 4px rgba(42, 27, 25, 0.15); }
+.board-tile-pill { position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.95); color: var(--red); font-size: 12px; font-weight: 800; box-shadow: 0 1px 4px rgba(42, 27, 25, 0.18); cursor: pointer; opacity: 0; transition: opacity 0.15s, background 0.15s; }
+.board-tile:hover .board-tile-pill, .board-tile:focus-within .board-tile-pill, .board-tile-pill.saved { opacity: 1; }
+.board-tile-pill:hover { background: #fff; }
+.board-tile-pill.saved { background: var(--ink); color: #fff; }
+.board-tile-pill.saved:hover { background: #4a3a37; }
+@media (hover: none) { .board-tile-pill { opacity: 1; } }
+
+/* ── 보드 사진 창 닫기(×): 창 모서리에 붙지 않게 안쪽으로, 설정 줄과 같은 높이 ── */
+.board-photo-dialog > .board-dialog-close { top: 24px; right: 24px; }
+.board-dialog-body .board-side > .photo-settings:first-child { padding-right: 52px; }
+@media (min-width: 1201px) { .board-dialog-body .board-side > .photo-settings:first-child { margin-top: -8px; } }
+
+/* ── 내 공간 머리: 꼭 알아야 할 두 가지만 점 목록으로 ── */
+.my-spaces-rules { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; color: var(--soft); font-size: 13px; }
+.my-spaces-rules li { position: relative; padding-left: 10px; }
+.my-spaces-rules li::before { content: ""; position: absolute; left: 0; top: 0.65em; width: 4px; height: 4px; border-radius: 50%; background: #c9bab3; }
+.my-spaces-head { align-items: center; }
+.space-dupe-note b { color: var(--red); }
+
+/* 보드 사진 칸 삭제 알약: 모두 같은 모양 (마우스를 올릴 때) */
+.board-tile-pill.saved { background: rgba(255, 255, 255, 0.95); color: var(--red); opacity: 0; }
+
+/* 사진 창 닫기: 그림 × 를 동그라미 한가운데에 */
+.board-photo-dialog > .board-dialog-close { display: inline-flex; align-items: center; justify-content: center; padding: 0; line-height: 0; }
+.board-photo-dialog > .board-dialog-close svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+/* 옮기는 중 이름표: 이동 아이콘 + 이름 */
+.space-drag-ghost { display: inline-flex; align-items: center; gap: 8px; }
+.space-drag-ghost svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* 넓은 화면에서 닫기 동그라미 가운데 = 오른쪽 위 설정 줄 가운데 */
+.board-photo-dialog > .board-dialog-close { top: 29px; right: 26px; }
+
+/* ── 보드 ↔ 내 공간 비교 팝업 ── */
+.board-actions .taste-open { height: 36px; }
+dialog.taste-compare { width: min(680px, calc(100vw - 32px)); }
+.taste-close { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: #f4efed; color: #5f5450; cursor: pointer; }
+.taste-close svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.taste-body { display: flex; flex-direction: column; gap: 20px; padding: 22px 26px 24px; }
+.taste-pick { display: flex; flex-direction: column; gap: 10px; }
+.taste-pick-label { color: var(--soft); font-size: 13.5px; }
+.taste-pick-label b { color: var(--ink); }
+.taste-not-ready { margin: 0; padding: 14px 16px; border-radius: 12px; background: #faf8f7; color: var(--ink); font-size: 14px; }
+.taste-result { display: flex; flex-direction: column; gap: 20px; transition: opacity .15s; }
+.taste-result.loading { opacity: .5; }
+.taste-meter p { margin: 0 0 8px; color: var(--ink); font-size: 15px; }
+.taste-meter b { color: var(--red); font-size: 20px; font-weight: 800; }
+.taste-bar { height: 8px; border-radius: 999px; background: #f1ebe8; overflow: hidden; }
+.taste-bar span { display: block; height: 100%; border-radius: inherit; background: var(--red); transition: width .4s ease; }
+.taste-section h3 { margin: 0 0 9px; color: var(--ink); font-size: 14px; font-weight: 800; }
+.taste-section .muted { margin: 0; }
+.taste-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.taste-tag { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.taste-tag small { font-size: 11px; font-weight: 600; opacity: .7; }
+.taste-tag.good { background: #e8f3ee; color: #2f6f5a; }
+.taste-tag.miss { background: #fdf0ed; color: var(--red); }
+.taste-tag.room { background: #f4f1ef; color: var(--soft); }
+.taste-pieces { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.taste-pieces li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
+.taste-pieces li + li { border-top: 1px solid var(--line); }
+.taste-pieces li > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.taste-pieces strong { color: var(--ink); font-size: 14.5px; }
+.taste-pieces small { color: var(--soft); font-size: 12.5px; }
+.taste-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.taste-empty p { margin: 0; }
+.taste-empty .button { margin-top: 10px; }
+.taste-foot-note { margin-right: auto; }
+
+/* 불러오는 중: 옛 .spinner 의 margin:auto 가 남아 동그라미만 가운데, 글자는 끝으로 벌어졌다 → 둘을 붙여 둔다 */
+.loading .spinner { margin: 0; }
+/* 화면 하나가 통째로 기다리는 중일 때 (결제 확인 등): 가운데에 */
+.loading.page-center { justify-content: center; min-height: 40vh; margin: 0; }
+/* 장바구니 버튼 글자가 두 줄로 꺾이지 않게 */
+.cart-button { white-space: nowrap; }
+.order-actions .cart-button.is-done { background: #fdf0ed; border-color: #f1d3cd; color: var(--red); }
+
+/* 비교 팝업 위 견줄 사진 · 보드 사진 창/핀 상세의 [내 공간과 비교] */
+.taste-pick { display: grid; grid-template-columns: 72px 1fr; grid-template-rows: auto 1fr; gap: 6px 14px; align-items: start; }
+.taste-photo { grid-row: 1 / span 2; width: 72px; height: 72px; border-radius: 12px; object-fit: cover; background: #f6f4f2; }
+.photo-settings .taste-open, .pin-owner-right .taste-open { flex: none; height: 32px; padding: 0 12px; font-size: 12.5px; }
+
+/* ── 보드 사진 창: 닮은 상품은 창 아래 전체 폭에 넓게 ── */
+.board-dialog-results:empty { display: none; }
+.board-dialog-results { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+.board-dialog-results .board-picker { margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+.board-dialog-results .picker-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+.board-dialog-results .picker-title { margin: 0; color: var(--ink); font-size: 18px; font-weight: 800; }
+.board-dialog-results .shop-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
+.picker-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; }
+.picker-sub .link-plain { color: var(--red); font-weight: 700; font-size: 12.5px; }
+
+/* ── 팝업(사진 올리기·공간·비교): 스크롤은 안쪽 본문만, 둥근 모서리 밖으로 스크롤 막대가 나오지 않게 ── */
+dialog.photo-ask[open] { display: flex; flex-direction: column; overflow: hidden; }
+dialog.photo-ask .photo-ask-head, dialog.photo-ask .photo-ask-foot { flex: none; }
+dialog.photo-ask .photo-ask-main, dialog.photo-ask .taste-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #ddd3cf transparent; }
+
+/* ── 비교 팝업 간격 넉넉하게 ── */
+.taste-body { gap: 26px; padding: 26px 30px 30px; }
+.taste-result { gap: 26px; }
+.taste-section h3 { margin-bottom: 12px; }
+.taste-tags { gap: 8px; }
+.taste-pieces li { padding: 14px 0; }
+
+/* ── 내 보드 머리: 제목·소개와 카드 사이 여유 ── */
+.boards-page .boards-head { margin-bottom: 32px; }
+.boards-page .boards-lead { margin-top: 12px; }
+.board-dialog-results .picker-head { align-items: flex-start; text-align: left; }
+
+/* 아이·아기 방 전용 상품이 없을 때 안내 한 줄 */
+.audience-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: #faf6f4; color: var(--soft); font-size: 13px; }
+
+/* 내 보드 소개 문장: 제목보다 한 단계 연하고 가늘게 (강조 '내 취향'만 빨강 유지) */
+.boards-page .boards-lead { color: var(--soft); font-size: 15px; font-weight: 500; }
+.boards-page .boards-lead em { font-weight: 700; }
+
+/*
+ * ── 제목 : 부제목 글자 크기 비율을 모든 화면에서 같게 (약 10 : 7) ──
+ * 단계마다 크기는 다르지만(화면 제목 > 칸 제목 > 작은 칸 제목) 제목과 그 아래 설명의 비율은 같다.
+ *  - 1단계 화면 제목(내 보드·집 구경·장바구니 …)      26 : 18  (좁은 화면에서는 함께 줄어든다)
+ *  - 2단계 칸 제목(결과 화면 분위기·상품 목록·시작 단계) 20 : 14
+ *  - 3단계 작은 칸 제목(섹션 이름)                     17 : 12
+ * 부제목은 들여쓰기·가운뎃점 없이 제목 바로 아래 줄에 둔다
+ */
+:root {
+  --title-1: clamp(21px, 3.4vw, 26px);
+  --sub-1: clamp(14.5px, 2.35vw, 18px);
+  --title-2: 20px;
+  --sub-2: 14px;
+  --title-3: 17px;
+  --sub-3: 12px;
+}
+
+/* 1단계 */
+.display-sm { font-size: var(--title-1); }
+.lead-lg, .boards-page .boards-lead, .display-sm + p.muted { font-size: var(--sub-1); line-height: 1.6; }
+
+/* 2단계 */
+.picker-title, .room-top-title, .studio-title, .section-title-lg, .board-dialog-results .picker-title { font-size: var(--title-2); line-height: 1.35; }
+.picker-sub, .room-top-head > .muted, .studio-step-head .muted, .section-title-lg + p.muted, .section-title-lg + .muted {
+  font-size: var(--sub-2);
+  line-height: 1.55;
+}
+.picker-heading { display: flex; flex-direction: column; gap: 4px; }
+.picker-heading .picker-title, .picker-heading .picker-sub { margin: 0; }
+.picker-sub { margin: 4px 0 0; }
+
+/* 3단계 */
+.taste-section h3, .photo-ask-label { font-size: var(--title-3); }
+.taste-section h3 + .muted, .photo-ask-note { font-size: var(--sub-3); }
+
+/* 제목과 부제목 사이: 붙지도 벌어지지도 않게 (1단계 12px · 2단계 8px · 3단계 6px) */
+.lead-lg, .boards-page .boards-lead { margin-top: 12px; }
+.picker-heading { gap: 8px; }
+.picker-sub { margin-top: 8px; }
+.picker-heading .picker-sub { margin-top: 0; }
+.room-top-head { display: flex; flex-direction: column; gap: 8px; }
+.room-top-head > * { margin: 0; }
+.board-dialog-results .picker-head { gap: 8px; }
+.taste-section h3 { margin-bottom: 10px; }
+.photo-ask-row { gap: 10px; }
+
+/* ── 버섯집사 이전 대화 목록: 흰 칸 + 빨간 테두리 대신, 연한 색 바탕으로 구분 ── */
+.assistant-history { background: #fcf9f8; gap: 8px; padding: 12px; }
+.assistant-history-row { border: 0; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px rgba(42, 27, 25, 0.06); transition: background .15s; }
+.assistant-history-row:hover { background: #fbf3f0; }
+/* 지금 보고 있는 대화: 버섯집사 색(연한 빨강) 바탕 + 왼쪽 색 띠 */
+.assistant-history-row.on { background: #fbe9e4; box-shadow: inset 3px 0 0 var(--red); }
+.assistant-history-row.on .assistant-history-title { color: #8f2f25; font-weight: 700; }
+.assistant-history-row.on .muted { color: #b36a5f; }
+.assistant-history-delete:hover { background: rgba(255, 255, 255, 0.7); }
+
+/* ── 버섯집사 이전 대화 목록: 회색 알약 (A안) ──
+ * 테두리·그림자 없이 색만. 마우스를 올리면 한 단계 진하게, 지금 보는 대화는 두 단계 진하게 */
+.assistant-history { background: #fff; gap: 8px; padding: 12px 14px; }
+.assistant-history-row { border: 0; border-radius: 999px; background: #f4f1ef; box-shadow: none; cursor: pointer; transition: background .15s; }
+.assistant-history-row:hover { background: #ece7e4; }
+.assistant-history-row.on, .assistant-history-row.on:hover { background: #e3ddda; box-shadow: none; }
+.assistant-history-open { padding: 11px 6px 11px 18px; }
+.assistant-history-row.on .assistant-history-title { color: var(--ink); font-weight: 700; }
+.assistant-history-row.on .muted { color: var(--soft); }
+.assistant-history-delete { margin-right: 8px; }
+.assistant-history-delete:hover { background: rgba(255, 255, 255, 0.8); color: var(--red); }
+/* 대화 칸 둥글기 = 버섯집사 대화창 둥글기 (20px) */
+.assistant-history-row { border-radius: 20px; }

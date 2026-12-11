@@ -7,6 +7,7 @@ import { getLook, type CuratedLook } from "@/lib/looks";
 import { addToCart } from "@/lib/shopping";
 import { won } from "@/lib/room";
 import { ShopCard, ShopGrid, useRequireLogin } from "@/components/ShopCard";
+import { Loading, Busy } from "@/components/Loading";
 
 /** 큐레이터가 꾸민 방: 제목·이야기 → 상품마다 고른 이유 → 이 방 전체 담기 */
 export function LookPage({ lookId }: { lookId: string }) {
@@ -22,7 +23,7 @@ export function LookPage({ lookId }: { lookId: string }) {
   }, [lookId]);
 
   if (error) return <p className="error center">{error}</p>;
-  if (!look) return <p className="muted center">불러오는 중…</p>;
+  if (!look) return <Loading label="불러오는 중" className="center" />;
 
   const items = look.items.filter((i) => i.product);
   const total = items.reduce((n, i) => n + (i.product?.priceKrw ?? 0), 0);
@@ -41,12 +42,12 @@ export function LookPage({ lookId }: { lookId: string }) {
   return (
     <div className="page-lg look-page">
       <nav className="crumbs" aria-label="위치">
-        <Link href="/homes">집구경</Link>
+        <Link href="/start">내 집 꾸미기</Link>
         <span aria-hidden="true">›</span>
-        <span>큐레이터가 꾸민 방</span>
+        <span>분위기로 꾸민 방</span>
       </nav>
       <header className="look-hero">
-        <p className="eyebrow-lg">CURATOR · #{look.theme}</p>
+        <p className="eyebrow-lg">MOOD ROOM · #{look.theme}</p>
         <h1 className="display-sm">{look.title}</h1>
         <p className="look-hero-story">{look.story}</p>
         <p className="muted small-text">룸메이트 큐레이터(AI)가 판매 중인 상품으로 꾸민 방이에요.</p>
@@ -63,7 +64,7 @@ export function LookPage({ lookId }: { lookId: string }) {
           </Link>
         ) : (
           <button type="button" className="button" disabled={cart === "busy"} onClick={() => void addAll()}>
-            {cart === "busy" ? "담는 중…" : cart === "error" ? "다시 담기" : "이 방 전체 담기"}
+            {cart === "busy" ? <Busy label="담는 중" /> : cart === "error" ? "다시 담기" : "이 방 전체 담기"}
           </button>
         )}
       </div>

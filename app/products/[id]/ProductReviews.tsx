@@ -6,6 +6,7 @@ import { reviewEligibility, type ReviewEligibility } from "@/lib/orders";
 import { useSession } from "@/lib/session";
 import { useRequireLogin } from "@/components/ShopCard";
 import { ReviewEditor, type ReviewTarget } from "@/components/ReviewEditor";
+import { Loading, Busy } from "@/components/Loading";
 
 interface Summary {
   count: number;
@@ -288,7 +289,7 @@ export function ProductReviews({
         </div>
       )}
 
-      {!items && !error && <p className="muted">리뷰를 불러오는 중…</p>}
+      {!items && !error && <Loading label="리뷰를 불러오는 중" />}
       {items && items.length > 0 && (
         <ul className="review-list">
           {items.map((r) => (
@@ -299,7 +300,7 @@ export function ProductReviews({
       {items && !done && (
         <div className="center">
           <button type="button" className="button outline" disabled={busy} onClick={() => void more()}>
-            {busy ? "불러오는 중…" : "리뷰 더 보기"}
+            {busy ? <Busy label="불러오는 중" /> : "리뷰 더 보기"}
           </button>
         </div>
       )}

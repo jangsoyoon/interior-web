@@ -10,6 +10,7 @@ import {
   writeReview,
   type MyReview,
 } from "@/lib/orders";
+import { Busy } from "./Loading";
 
 export interface ReviewTarget {
   itemId: string;
@@ -191,7 +192,7 @@ export function ReviewEditor({
               </button>
             )}
             <button type="submit" className="button" disabled={busy || !ready}>
-              {busy ? "저장하는 중…" : initial ? "고친 내용 저장" : "리뷰 등록"}
+              {busy ? <Busy label="저장하는 중" /> : initial ? "고친 내용 저장" : "리뷰 등록"}
             </button>
           </div>
         </form>

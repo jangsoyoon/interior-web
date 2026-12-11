@@ -35,6 +35,27 @@ export function PriceSlider({
 }) {
   const [lo, setLo] = useState(min ?? 0);
   const [hi, setHi] = useState(max ?? PRICE_MAX);
+  // 직접 입력 중인 글자 (null 이면 슬라이더 값을 그대로 보여 준다). 칸을 벗어나거나 Enter 를 누르면 값에 반영한다
+  const [loText, setLoText] = useState<string | null>(null);
+  const [hiText, setHiText] = useState<string | null>(null);
+  // "직접 입력"을 누르면 입력칸이 열린다
+  const [custom, setCustom] = useState(false);
+  const toManwon = (text: string) => {
+    const n = parseInt(text.replace(/[^\d]/g, ""), 10);
+    return Number.isNaN(n) ? null : n * 10_000;
+  };
+  const commitLo = () => {
+    if (loText === null) return;
+    const v = toManwon(loText) ?? 0;
+    setLo(Math.max(0, Math.min(v, hi - STEP)));
+    setLoText(null);
+  };
+  const commitHi = () => {
+    if (hiText === null) return;
+    const v = toManwon(hiText) ?? PRICE_MAX; // 비우면 제한 없음
+    setHi(Math.min(PRICE_MAX, Math.max(v, lo + STEP)));
+    setHiText(null);
+  };
   const left = (lo / PRICE_MAX) * 100;
   const right = 100 - (hi / PRICE_MAX) * 100;
   const presets: [string, number, number][] = [
@@ -92,7 +113,41 @@ export function PriceSlider({
             {label}
           </button>
         ))}
+        <button type="button" className={custom ? "custom on" : "custom"} aria-expanded={custom} onClick={() => setCustom(!custom)}>
+          직접 입력
+        </button>
       </div>
+      {/* 직접 입력 (만원 단위). 최대를 비우면 제한 없음 */}
+      {custom && (
+        <div className="price-inputs">
+          <label className="price-input">
+            <input
+              autoFocus
+              inputMode="numeric"
+              aria-label="최소 가격 (만원)"
+              placeholder="최소"
+              value={loText ?? (lo > 0 ? String(lo / 10_000) : "")}
+              onChange={(e) => setLoText(e.target.value.replace(/[^\d]/g, "").slice(0, 3))}
+              onBlur={commitLo}
+              onKeyDown={(e) => e.key === "Enter" && commitLo()}
+            />
+            <span className="price-input-unit">만원</span>
+          </label>
+          <span className="price-input-sep" aria-hidden="true">~</span>
+          <label className="price-input">
+            <input
+              inputMode="numeric"
+              aria-label="최대 가격 (만원, 비우면 제한 없음)"
+              placeholder="최대"
+              value={hiText ?? (hi >= PRICE_MAX ? "" : String(hi / 10_000))}
+              onChange={(e) => setHiText(e.target.value.replace(/[^\d]/g, "").slice(0, 3))}
+              onBlur={commitHi}
+              onKeyDown={(e) => e.key === "Enter" && commitHi()}
+            />
+            <span className="price-input-unit">만원</span>
+          </label>
+        </div>
+      )}
       <div className="price-actions">
         <button
           type="button"

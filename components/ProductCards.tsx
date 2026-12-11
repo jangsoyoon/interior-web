@@ -5,6 +5,8 @@ import { won, type Item, type RoomFor, type SetPiece } from "@/lib/room";
 import Link from "next/link";
 import { addToCart } from "@/lib/shopping";
 import { ShopCard, ShopGrid, useRequireLogin } from "./ShopCard";
+import { Busy } from "./Loading";
+import { QuickView } from "./QuickView";
 
 /** 추천 상품 카드 (어울리는 조합·세트). 쇼핑 카드와 같은 모양에 추천 이유를 붙인다 */
 export function ItemCard({
@@ -14,6 +16,7 @@ export function ItemCard({
   room,
   roomFor,
   footer,
+  onQuickView,
 }: {
   item: Item;
   label: string;
@@ -21,8 +24,11 @@ export function ItemCard({
   room?: string;
   roomFor: RoomFor;
   footer?: React.ReactNode;
+  onQuickView?: () => void;
 }) {
-  return <ShopCard product={item} label={label} highlight={highlight} room={room} roomFor={roomFor} footer={footer} />;
+  return (
+    <ShopCard product={item} label={label} highlight={highlight} room={room} roomFor={roomFor} footer={footer} onQuickView={onQuickView} />
+  );
 }
 
 interface ComboSet {
@@ -108,6 +114,8 @@ export function ComboPieces({
   const active = sets.find((s) => s.key === key) ?? sets[0];
   // 세트를 바꾸면 다시 모두 체크
   const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
+  // 세트 카드를 누르면 상세로 넘어가지 않고 간략히 보기 (보고 닫거나 그 하나만 담기)
+  const [quick, setQuick] = useState<string | null>(null);
   if (!active) return null;
   const chosen = active.items.filter((x) => !unchecked.has(x.item.itemId));
   const toggle = (id: string) =>
@@ -153,11 +161,12 @@ export function ComboPieces({
               <label className="set-item-check" title={on ? "담기에서 빼기" : "담기에 넣기"}>
                 <input type="checkbox" checked={on} onChange={() => toggle(item.itemId)} aria-label={`${item.name} 담기 선택`} />
               </label>
-              <ItemCard item={item} label={labelOf(category)} room={room} roomFor={roomFor} />
+              <ItemCard item={item} label={labelOf(category)} room={room} roomFor={roomFor} onQuickView={() => setQuick(item.itemId)} />
             </div>
           );
         })}
       </ShopGrid>
+      {quick && <QuickView itemId={quick} room={room} roomFor={roomFor} onClose={() => setQuick(null)} />}
     </>
   );
 }
@@ -209,7 +218,7 @@ function AddSetToCart({
       ) : (
         <button type="button" className="button" disabled={state === "busy" || chosen.length === 0} onClick={() => void add()}>
           {state === "busy"
-            ? "담는 중…"
+            ? <Busy label="담는 중" />
             : state === "error"
               ? "다시 담기"
               : allChecked

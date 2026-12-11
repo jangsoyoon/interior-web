@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { requestEmailCode, verifyEmailCode, type VerificationPurpose } from "@/lib/auth";
+import { Busy } from "./Loading";
 
 /**
  * 이메일 인증 단계: 이메일 → 코드 받기 → 6자리 입력 → onVerified(이메일, verificationId).
@@ -104,7 +105,7 @@ export function EmailCodeStep({
             </button>
           ) : (
             <button className="button small outline" type="button" disabled={sending || !email.trim()} onClick={() => send(false)}>
-              {sending ? "보내는 중…" : "코드 받기"}
+              {sending ? <Busy label="보내는 중" /> : "코드 받기"}
             </button>
           )}
         </div>
@@ -118,7 +119,7 @@ export function EmailCodeStep({
               <>
                 {" "}
                 <button type="button" className="inline-link" disabled={sending} onClick={() => send(true)}>
-                  {sending ? "보내는 중…" : "다시 보내기"}
+                  {sending ? <Busy label="보내는 중" /> : "다시 보내기"}
                 </button>
               </>
             )}
@@ -143,7 +144,7 @@ export function EmailCodeStep({
             <>
               <p className="error">코드가 만료됐어요.</p>
               <button className="button wide" type="button" disabled={sending} onClick={() => send(true)}>
-                {sending ? "보내는 중…" : "새 코드 받기"}
+                {sending ? <Busy label="보내는 중" /> : "새 코드 받기"}
               </button>
             </>
           ) : (

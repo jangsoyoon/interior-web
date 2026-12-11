@@ -1,5 +1,7 @@
 "use client";
 
+import { MySpaces } from "./MySpaces";
+import { mySpaces, type MySpace } from "@/lib/spaces";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -9,17 +11,24 @@ import { ReviewEditor, type ReviewTarget } from "@/components/ReviewEditor";
 import { getBookmarks, loadBookmarks, useCartCount, type ProductSummary } from "@/lib/shopping";
 import { useSession } from "@/lib/session";
 import { AccountSection } from "./AccountSection";
+import { AvatarFace } from "@/components/MemberAvatar";
 import { MyBookmarks, MyOrders, MyReviews, purchaseCount, reviewCount } from "./MyShopping";
+import { Loading } from "@/components/Loading";
 
-export type MyTab = "orders" | "reviews" | "bookmarks";
+export type MyTab = "orders" | "reviews" | "bookmarks" | "spaces";
 
+/**
+ * 탭 순서는 꾸미는 흐름대로: 내 공간(무엇을 꾸밀지) → 북마크(마음에 둔 상품) → 구매 기록(산 것) → 내 리뷰(산 뒤).
+ * 처음 들어오면 내 공간
+ */
 const TABS: { key: MyTab; label: string }[] = [
+  { key: "spaces", label: "내 공간" },
+  { key: "bookmarks", label: "북마크" },
   { key: "orders", label: "구매 기록" },
   { key: "reviews", label: "내 리뷰" },
-  { key: "bookmarks", label: "북마크" },
 ];
 
-const tabOf = (value: string | null): MyTab => (TABS.some((t) => t.key === value) ? (value as MyTab) : "orders");
+const tabOf = (value: string | null): MyTab => (TABS.some((t) => t.key === value) ? (value as MyTab) : "spaces");
 
 /**
  * 마이페이지 (오늘의집·쿠팡처럼 왼쪽 프로필 + 오른쪽 탭): 구매 기록 · 내 리뷰 · 북마크.
@@ -41,6 +50,8 @@ export function MyPage() {
   const [reviewsError, setReviewsError] = useState<string | null>(null);
   const [bookmarks, setBookmarks] = useState<ProductSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [spaces, setSpaces] = useState<MySpace[] | null>(null);
+  const [spacesError, setSpacesError] = useState<string | null>(null);
   const settings = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -68,6 +79,9 @@ export function MyPage() {
         return loadBookmarks(list.map((p) => p.itemId));
       })
       .catch((e: unknown) => !stopped && setError(e instanceof Error ? e.message : "북마크를 불러오지 못했어요"));
+    mySpaces()
+      .then((list) => !stopped && setSpaces(list))
+      .catch(() => !stopped && setSpacesError("내 공간을 불러오지 못했어요. 잠시 후 다시 시도해 주세요"));
     return () => {
       stopped = true;
     };
@@ -83,7 +97,7 @@ export function MyPage() {
     return () => clearInterval(timer);
   }, [active]);
 
-  if (!member) return <p className="muted center">불러오는 중…</p>;
+  if (!member) return <Loading label="불러오는 중" className="center" />;
 
   const go = (next: MyTab) => router.replace(`/me?tab=${next}`, { scroll: false });
   const count = (n: number | null | undefined) => (n == null ? "" : n.toLocaleString());
@@ -92,6 +106,7 @@ export function MyPage() {
     orders: purchaseCount(orders, reviews),
     reviews: reviewCount(written, reviews),
     bookmarks: bookmarks?.length,
+    spaces: spaces?.length,
   };
   const joined = new Date(member.joinedAt);
 
@@ -111,9 +126,10 @@ export function MyPage() {
               <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
             </svg>
           </button>
-          <div className="avatar large" aria-hidden="true">
-            {member.nickname.slice(0, 1)}
-          </div>
+          {/* 마이페이지는 보여 주기만, 사진·닉네임 바꾸기는 톱니바퀴(계정 설정) 한 곳에서. 얼굴을 눌러도 설정이 열린다 */}
+          <button type="button" className="mypage-avatar" aria-label="프로필 사진 바꾸기 (계정 설정)" onClick={() => settings.current?.showModal()}>
+            <AvatarFace url={member.avatarUrl} size={64} />
+          </button>
           <p className="mypage-nickname">{member.nickname}</p>
           <p className="muted small-text">
             {`${joined.getFullYear()}.${joined.getMonth() + 1}.${joined.getDate()}`} 가입
@@ -175,6 +191,7 @@ export function MyPage() {
           }}
         />
         {tab === "bookmarks" && <MyBookmarks items={bookmarks} error={error} />}
+        {tab === "spaces" && <MySpaces spaces={spaces} error={spacesError} onChange={setSpaces} />}
       </section>
 
       {/* 계정 설정 창: <dialog> 라서 Esc·바깥 포커스 막기를 브라우저가 해 준다. 바깥(배경)을 눌러도 닫힌다 */}

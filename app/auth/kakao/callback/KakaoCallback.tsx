@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { finishKakao } from "@/lib/auth";
 import { useSession } from "@/lib/session";
+import { Loading } from "@/components/Loading";
 
 /** 인가 코드는 한 번만 쓸 수 있다. 개발 모드(StrictMode)에서 효과가 두 번 돌아도 한 번만 보낸다 */
 let handledCode: string | null = null;
@@ -46,7 +47,7 @@ export function KakaoCallback() {
           </Link>
         </>
       ) : (
-        <p className="muted">카카오 로그인 중이에요…</p>
+        <Loading label="카카오 로그인 중이에요" />
       )}
     </section>
   );
