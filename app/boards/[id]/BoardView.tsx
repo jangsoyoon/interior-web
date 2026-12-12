@@ -157,13 +157,17 @@ export function BoardView({ boardId }: { boardId: string }) {
               </button>
             </div>
           ) : (
-            <h1 className="display-sm board-title">{board.title}</h1>
+            // 제목 옆에 사진 수 (집·별 아이콘). 보드는 나만 보는 아카이브라 저장 수는 보이지 않는다
+            <div className="board-title-row">
+              <h1 className="display-sm board-title">{board.title}</h1>
+              <PhotoKindCounts total={board.photos.length} home={board.photos.filter((p) => p.photoKind === "MY_HOME").length} />
+            </div>
           )}
-          {/* 제목 아래 한 줄: 사진 수 (보드는 나만 보는 아카이브라 저장 수는 보이지 않는다) */}
-          <div className="board-meta">
-            {board.owner && !board.editable && <span>{board.owner.nickname}님의 보드</span>}
-            <PhotoKindCounts total={board.photos.length} home={board.photos.filter((p) => p.photoKind === "MY_HOME").length} />
-          </div>
+          {board.owner && !board.editable && (
+            <div className="board-meta">
+              <span>{board.owner.nickname}님의 보드</span>
+            </div>
+          )}
         </div>
         {/* 오른쪽: ⋯ 메뉴 (보드는 나만 보는 아카이브라 공개 여부는 없다. 집 구경 공개는 사진마다) */}
         {board.editable && !editingTitle && (
