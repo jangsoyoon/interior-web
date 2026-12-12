@@ -78,6 +78,25 @@ export const REVIEW_TITLE_MAX = 60;
 export const REVIEW_BODY_MIN = 10;
 export const REVIEW_BODY_MAX = 2000;
 
+/**
+ * 학습 데이터 리뷰(시연 회원에 연결된 리뷰어의 리뷰)를 고치기 창의 처음 값으로.
+ * 저장하면 내가 쓴 리뷰로 바뀌고, 원래 리뷰는 상품 리뷰 목록에서 빠진다 (서버)
+ */
+export const fromDatasetReview = (r: {
+  product: { itemId: string };
+  rating: number | null;
+  title: string;
+  body?: string | null;
+  reviewedAt: string;
+}): MyReview => ({
+  itemId: r.product.itemId,
+  rating: Math.min(5, Math.max(0, Math.round(r.rating ?? 0))),
+  title: (r.title ?? "").slice(0, REVIEW_TITLE_MAX),
+  body: (r.body ?? "").slice(0, REVIEW_BODY_MAX),
+  createdAt: r.reviewedAt,
+  updatedAt: r.reviewedAt,
+});
+
 export const reviewEligibility = (itemId: string) =>
   api.get<ReviewEligibility>(`/api/v1/me/product-reviews/${encodeURIComponent(itemId)}`);
 

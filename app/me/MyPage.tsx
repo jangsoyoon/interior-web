@@ -6,8 +6,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { myReviews, type MyReview } from "@/lib/reviewers";
-import { cancelOrder, getOrders, getWrittenReviews, hasInProgress, type MyReview as WrittenOne, type Order, type WrittenReview } from "@/lib/orders";
+import { cancelOrder, deleteReview, getOrders, getWrittenReviews, hasInProgress, type MyReview as WrittenOne, type Order, type WrittenReview } from "@/lib/orders";
 import { ReviewEditor, type ReviewTarget } from "@/components/ReviewEditor";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { getBookmarks, loadBookmarks, useCartCount, type ProductSummary } from "@/lib/shopping";
 import { useSession } from "@/lib/session";
 import { AccountSection } from "./AccountSection";
@@ -18,14 +19,14 @@ import { Loading } from "@/components/Loading";
 export type MyTab = "orders" | "reviews" | "bookmarks" | "spaces";
 
 /**
- * 탭 순서는 꾸미는 흐름대로: 내 공간(무엇을 꾸밀지) → 북마크(마음에 둔 상품) → 구매 기록(산 것) → 내 리뷰(산 뒤).
+ * 탭 순서: 내 공간(무엇을 꾸밀지) → 구매 기록(산 것) → 내 리뷰(산 뒤) → 북마크(마음에 둔 상품).
  * 처음 들어오면 내 공간
  */
 const TABS: { key: MyTab; label: string }[] = [
   { key: "spaces", label: "내 공간" },
-  { key: "bookmarks", label: "북마크" },
   { key: "orders", label: "구매 기록" },
   { key: "reviews", label: "내 리뷰" },
+  { key: "bookmarks", label: "북마크" },
 ];
 
 const tabOf = (value: string | null): MyTab => (TABS.some((t) => t.key === value) ? (value as MyTab) : "spaces");
@@ -47,12 +48,30 @@ export function MyPage() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [written, setWritten] = useState<WrittenReview[] | null>(null);
   const [editing, setEditing] = useState<{ target: ReviewTarget; initial: WrittenOne | null } | null>(null);
+  const [confirmDialog, confirm] = useConfirm();
   const [reviewsError, setReviewsError] = useState<string | null>(null);
   const [bookmarks, setBookmarks] = useState<ProductSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [spaces, setSpaces] = useState<MySpace[] | null>(null);
   const [spacesError, setSpacesError] = useState<string | null>(null);
   const settings = useRef<HTMLDialogElement>(null);
+
+  // 리뷰를 쓰거나 지우면 직접 쓴 리뷰와 학습 데이터 리뷰(지운 것은 hidden)를 함께 다시 읽는다
+  const refreshReviews = () => {
+    getWrittenReviews().then(setWritten).catch(() => undefined);
+    myReviews().then(setReviews).catch(() => undefined);
+  };
+  const removeReview = async (itemId: string) => {
+    if (!(await confirm({ title: "이 리뷰를 삭제할까요?", text: "삭제하면 되돌릴 수 없어요.", confirmLabel: "삭제", danger: true }))) return false;
+    try {
+      await deleteReview(itemId);
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "리뷰를 삭제하지 못했어요");
+      return false;
+    }
+    refreshReviews();
+    return true;
+  };
 
   useEffect(() => {
     if (member === null && !leaving.current) router.replace(`/login?next=${encodeURIComponent(`/me?tab=${tab}`)}`);
@@ -176,10 +195,17 @@ export function MyPage() {
               setOrders(await getOrders());
             }}
             onWrite={(target, initial) => setEditing({ target, initial })}
+            onDelete={removeReview}
           />
         )}
         {!reviewsError && tab === "reviews" && (
-          <MyReviews written={written} history={reviews} onWrite={(target, initial) => setEditing({ target, initial })} />
+          <MyReviews
+            written={written}
+            history={reviews}
+            focus={params.get("item")}
+            onWrite={(target, initial) => setEditing({ target, initial })}
+            onDelete={removeReview}
+          />
         )}
         <ReviewEditor
           target={editing?.target ?? null}
@@ -187,9 +213,10 @@ export function MyPage() {
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            getWrittenReviews().then(setWritten).catch(() => undefined);
+            refreshReviews();
           }}
         />
+        {confirmDialog}
         {tab === "bookmarks" && <MyBookmarks items={bookmarks} error={error} />}
         {tab === "spaces" && <MySpaces spaces={spaces} error={spacesError} onChange={setSpaces} />}
       </section>

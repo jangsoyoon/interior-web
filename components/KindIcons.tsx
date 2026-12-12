@@ -23,3 +23,29 @@ export function LockIcon({ size = 16 }: { size?: number }) {
     </svg>
   );
 }
+
+/**
+ * 사진 수를 종류별 아이콘으로: [집] 2  [별] 5. 0장인 쪽은 빼고, 하나도 없으면 "사진 0장".
+ * 마우스를 올리면 바로 "내 공간 사진 2장 · 취향 사진 5장" 말풍선 (화면 읽기 프로그램도 그렇게 읽는다)
+ */
+export function PhotoKindCounts({ total, home, size = 14 }: { total: number; home: number; size?: number }) {
+  const style = total - home;
+  const label = [home > 0 ? `내 공간 사진 ${home}장` : null, style > 0 ? `취향 사진 ${style}장` : null].filter(Boolean).join(" · ");
+  if (!label) return <span className="photo-kind-counts">사진 0장</span>;
+  return (
+    <span className="photo-kind-counts" role="img" aria-label={label} data-tip={label} tabIndex={0}>
+      {home > 0 && (
+        <span className="photo-kind-count home">
+          <HomeIcon size={size} />
+          {home}
+        </span>
+      )}
+      {style > 0 && (
+        <span className="photo-kind-count style">
+          <StarIcon size={size} />
+          {style}
+        </span>
+      )}
+    </span>
+  );
+}

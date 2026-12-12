@@ -16,7 +16,7 @@ import { SpaceConflict } from "@/components/SpaceConflict";
 import { ShareSwitch } from "@/components/ShareSwitch";
 import { openModal } from "@/lib/modal";
 import { TasteCompare } from "./TasteCompare";
-import { HomeIcon, StarIcon } from "@/components/KindIcons";
+import { HomeIcon, PhotoKindCounts, StarIcon } from "@/components/KindIcons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -28,7 +28,6 @@ import {
   type BoardPhotoKind,
   FIND_IN_ROOM_EVENT,
   type FindInRoom,
-  boardSaves,
   deleteBoard,
   findInBoardPhoto,
   getBoard,
@@ -38,7 +37,6 @@ import {
   unpinProduct,
   type Board,
   type BoardPhoto,
-  type BoardSaves,
 } from "@/lib/boards";
 import { categoryName, getAnalysis, productHref, roomForName, type Item, type RoomAnalysis, type RoomFor } from "@/lib/room";
 import { josa, PhotoSpots, validBox } from "@/components/PhotoSpots";
@@ -63,7 +61,6 @@ export function BoardView({ boardId }: { boardId: string }) {
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [saves, setSaves] = useState<BoardSaves | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   // ⋯ 메뉴: 바깥을 누르거나 Esc 면 닫는다
@@ -102,10 +99,6 @@ export function BoardView({ boardId }: { boardId: string }) {
         if (stopped) return;
         setError(e instanceof ApiError && e.status === 404 ? "보드를 찾을 수 없어요" : "보드를 불러오지 못했어요");
       });
-    // 다른 보드에 저장된 수 (서버가 예전 버전이라 없으면 그냥 감춘다)
-    boardSaves(boardId)
-      .then((v) => !stopped && setSaves(v))
-      .catch(() => !stopped && setSaves(null));
     return () => {
       stopped = true;
     };
@@ -166,16 +159,10 @@ export function BoardView({ boardId }: { boardId: string }) {
           ) : (
             <h1 className="display-sm board-title">{board.title}</h1>
           )}
-          {/* 제목 아래 한 줄: 사진 수 · 저장 수 */}
+          {/* 제목 아래 한 줄: 사진 수 (보드는 나만 보는 아카이브라 저장 수는 보이지 않는다) */}
           <div className="board-meta">
             {board.owner && !board.editable && <span>{board.owner.nickname}님의 보드</span>}
-            <span>사진 {board.photos.length}장</span>
-            {saves && (
-              <span className="board-saves" title="이 보드에 올린 사진이 다른 사람 보드에 저장된 수">
-                <BookmarkIcon />
-                저장 {saves.total}
-              </span>
-            )}
+            <PhotoKindCounts total={board.photos.length} home={board.photos.filter((p) => p.photoKind === "MY_HOME").length} />
           </div>
         </div>
         {/* 오른쪽: ⋯ 메뉴 (보드는 나만 보는 아카이브라 공개 여부는 없다. 집 구경 공개는 사진마다) */}
@@ -262,7 +249,6 @@ export function BoardView({ boardId }: { boardId: string }) {
       {(
         <PhotoSection
           board={board}
-          saves={saves}
           selected={selected}
           onSelect={setSelected}
           onChanged={async (nextSelected) => {
@@ -342,13 +328,11 @@ export function BoardView({ boardId }: { boardId: string }) {
  */
 function PhotoSection({
   board,
-  saves,
   selected,
   onSelect,
   onChanged,
 }: {
   board: Board;
-  saves: BoardSaves | null;
   selected: string | null;
   onSelect: (analysisId: string | null) => void;
   onChanged: (nextSelected?: string | null) => Promise<void>;
@@ -510,12 +494,6 @@ function PhotoSection({
                   </svg>
                   <span>사진 속 제품 찾기</span>
                 </span>
-                {(saves?.byPhoto[p.analysisId] ?? 0) > 0 && (
-                  <span className="board-thumb-saves" aria-label={`${saves?.byPhoto[p.analysisId]}번 저장됨`}>
-                    <BookmarkIcon />
-                    {saves?.byPhoto[p.analysisId]}
-                  </span>
-                )}
               </button>
             ))}
           </BoardMasonry>
@@ -801,14 +779,6 @@ export function PhotoDetail({
 }
 
 
-
-function BookmarkIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-      <path d="M4 2h8a1 1 0 0 1 1 1v11l-5-3-5 3V3a1 1 0 0 1 1-1z" fill="currentColor" />
-    </svg>
-  );
-}
 
 /** 보드 사진을 높이 제각각으로 쌓는다: 칸 수는 폭으로 정하고, 앞에서부터 칸을 돌아가며 채운다 */
 function BoardMasonry({ leading, children }: { leading: React.ReactNode; children: React.ReactNode[] }) {

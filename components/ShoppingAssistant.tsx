@@ -326,7 +326,7 @@ export function ShoppingAssistant() {
         // 사진으로 시작하기처럼 아래쪽에 다음 버튼이 있는 화면에서는 동그란 버튼으로 작게 (겹치지 않게)
         className={["assistant-fab", open && "open", compactFab && "compact"].filter(Boolean).join(" ")}
         aria-expanded={open}
-        aria-label={open ? "버섯집사봇 닫기" : "버섯집사봇 열기"}
+        aria-label={open ? "버섯집사 닫기" : "버섯집사 열기"}
         onClick={() => {
           setNudge(null);
           setOpen(!open);
@@ -341,7 +341,7 @@ export function ShoppingAssistant() {
             <span className="assistant-fab-logo">
               <Logo size={27} wordmark={false} />
             </span>
-            {!compactFab && <span>버섯집사봇</span>}
+            {!compactFab && <span>버섯집사</span>}
           </>
         )}
       </button>

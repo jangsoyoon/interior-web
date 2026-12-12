@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { reviewEligibility, type ReviewEligibility } from "@/lib/orders";
+import Link from "next/link";
+import { fromDatasetReview, reviewEligibility, type ReviewEligibility } from "@/lib/orders";
+import { myReviews, type MyReview as DatasetReview } from "@/lib/reviewers";
 import { useSession } from "@/lib/session";
 import { useRequireLogin } from "@/components/ShopCard";
 import { ReviewEditor, type ReviewTarget } from "@/components/ReviewEditor";
@@ -159,6 +161,8 @@ export function ProductReviews({
   const [eligibility, setEligibility] = useState<ReviewEligibility | null>(null);
   const [writing, setWriting] = useState(false);
   const [reload, setReload] = useState(0);
+  // 시연 회원: 이 상품에 연결된 학습 데이터 리뷰어가 남긴 리뷰 (아직 고치지 않았으면 "내 리뷰"로 보여 고칠 수 있게)
+  const [datasetReview, setDatasetReview] = useState<DatasetReview | null>(null);
 
   // 리뷰 쓰기 버튼: 산 상품인지 (주문했거나, 시연 회원의 학습 데이터 구매) 미리 알아 둔다
   useEffect(() => {
@@ -168,7 +172,13 @@ export function ProductReviews({
     }
     let stopped = false;
     reviewEligibility(itemId)
-      .then((e) => !stopped && setEligibility(e))
+      .then((e) => {
+        if (stopped) return;
+        setEligibility(e);
+        if (e.canWrite && !e.review)
+          return myReviews().then((list) => !stopped && setDatasetReview(list.find((r) => r.product.itemId === itemId && !r.hidden) ?? null));
+        setDatasetReview(null);
+      })
       .catch(() => !stopped && setEligibility(null));
     return () => {
       stopped = true;
@@ -220,6 +230,9 @@ export function ProductReviews({
   }
 
   const count = summary?.count ?? 0;
+  // 내 리뷰: 직접 쓴 리뷰, 없으면 연결된 학습 데이터 리뷰 (고쳐 저장하면 직접 쓴 리뷰가 된다)
+  const mine = eligibility?.review ?? (datasetReview ? fromDatasetReview(datasetReview) : null);
+  const hasMine = !!mine;
   const max = Math.max(1, ...Object.values(summary?.distribution ?? {}));
 
   return (
@@ -232,19 +245,24 @@ export function ProductReviews({
           {member && eligibility && !eligibility.canWrite && (
             <span className="muted small-text">구매한 상품만 리뷰를 쓸 수 있어요</span>
           )}
+          {hasMine && (
+            <Link href={`/me?tab=reviews&item=${encodeURIComponent(itemId)}`} className="link-button">
+              내 리뷰 보기
+            </Link>
+          )}
           <button
             type="button"
-            className={eligibility?.review ? "button outline" : "button"}
+            className={hasMine ? "button outline" : "button"}
             disabled={!!member && (!eligibility || !eligibility.canWrite)}
             onClick={() => requireLogin() && setWriting(true)}
           >
-            {eligibility?.review ? "내 리뷰 고치기" : "리뷰 쓰기"}
+            {hasMine ? "내 리뷰 수정" : "리뷰 쓰기"}
           </button>
         </div>
       </div>
       <ReviewEditor
         target={writing ? target : null}
-        initial={eligibility?.review ?? null}
+        initial={mine}
         onClose={() => setWriting(false)}
         onSaved={() => {
           setWriting(false);

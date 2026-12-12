@@ -7011,3 +7011,118 @@ dialog.photo-ask::backdrop { background: rgba(42, 27, 25, 0.45); }
 .tracking-products-toggle.open svg { transform: rotate(180deg); }
 /* 사진 올리기·집 구경 머리글 부제목: 제목보다 너무 튀지 않게 한 단계 작게 */
 .studio-intro .lead-lg, .homes-head .lead-lg { font-size: 15px; line-height: 1.65; word-break: keep-all; }
+/* 내 리뷰 카드: 카드를 누르면 고치기 창, 아래에 상품 보기·고치기 */
+.review-card-open { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.review-card .review-card-foot { padding: 0 4px 4px; }
+.review-card-links { display: inline-flex; gap: 10px; }
+.review-card.focused { border-color: var(--red); box-shadow: 0 0 0 3px rgba(191, 64, 50, 0.14); }
+/* 구매 기록의 내 리뷰 창: 본문과 상품 보기·고치기 버튼 */
+.review-dialog-body { margin: 0; color: var(--text); font-size: 14px; line-height: 1.65; white-space: pre-line; }
+.review-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 16px; }
+/* 내 리뷰 카드 아래 줄: 날짜 왼쪽, 상품 보기 · 연필 오른쪽 (줄바꿈 없이) */
+.review-card .review-card-foot { gap: 8px; margin-top: auto; }
+.review-card .review-card-foot > .muted { white-space: nowrap; }
+.review-card-links { align-items: center; gap: 2px; white-space: nowrap; flex: none; }
+.review-card-links .link-button { white-space: nowrap; }
+.review-card { justify-content: space-between; }
+/* 리뷰 연필(수정) 아이콘: 내 리뷰 카드·내 리뷰 창 */
+.review-edit { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: none; color: #9a8f8a; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.review-edit:hover, .review-edit:focus-visible { background: #fdf0ed; color: var(--red); }
+.review-edit svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.review-dialog-tools { display: inline-flex; align-items: center; gap: 4px; }
+/* 구매 기록: 아직 안 쓴 "리뷰 쓰기"는 빨간 버튼으로 (이미 쓴 "내 리뷰 보기"·"리뷰 수정"은 테두리 버튼이라 한눈에 구분) */
+.order-actions .button.small.review-write { background: var(--red); border-color: var(--red); color: #fff; }
+.order-actions .button.small.review-write:hover { background: #a8362a; border-color: #a8362a; color: #fff; }
+/* 구매 기록 위: 아직 리뷰를 안 쓴 상품 수 */
+.review-pending { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: -9px; padding: 7px 8px 7px 16px; border-radius: 12px; background: #fdf4f2; color: var(--text); font-size: 14px; }  /* .orders 의 gap 19px 과 합쳐 목록과 10px */
+.review-pending b { color: var(--red); }
+.review-pending .button.small.review-write { flex: none; min-height: 0; padding: 6px 14px; font-size: 13px; background: var(--red); border-color: var(--red); color: #fff; }
+.review-pending .button.small.review-write:hover { background: #a8362a; border-color: #a8362a; }
+/* 구매 기록: 다시 담기 · 리뷰 버튼 사이를 조금 더 띄운다 (spaces.css 의 .order-actions 8px 보다 우선) */
+.orders .order-actions { gap: 12px; }
+/* 창 닫기(×): 동그라미 가운데에 ×가 오게 (버튼 기본 안쪽 여백 때문에 한쪽으로 쏠렸다).
+   창이 열리면서 자동으로 포커스가 가도 동그라미가 칠해지지 않게 (마우스를 올렸을 때·키보드로 왔을 때만) */
+.settings-close { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; font-size: 22px; }
+.settings-close:focus:not(:focus-visible):not(:hover) { background: none; color: var(--soft); }
+.settings-close:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+/* 내 리뷰 카드 아래 줄: 날짜와 연필의 세로 가운데를 맞춘다 (날짜 줄 높이 = 연필 버튼 높이) */
+.review-card .review-card-foot { align-items: center; }
+.review-card .review-card-foot > .muted { margin: 0; line-height: 30px; }
+.review-card .review-card-links { height: 30px; }
+
+/* 내 리뷰 카드 아래: 날짜와 연필·휴지통을 한 줄 가운데에, 아이콘 글자는 카드 오른쪽 글 끝에 맞춘다 */
+.review-card .review-card-foot { height: 28px; padding: 0 4px 4px; box-sizing: content-box; }
+.review-card .review-card-foot > .muted { display: flex; align-items: center; height: 28px; line-height: 1; padding-top: 2px; }
+.review-card .review-card-links { height: 28px; gap: 0; margin-right: -6px; }
+.review-card .review-card-links .review-edit { width: 28px; height: 28px; }
+.review-delete:hover, .review-delete:focus-visible { background: #fdecea; color: #c0392b; }
+
+/* 리뷰 안 쓴 상품 안내: "첫 상품부터 쓰기"는 알약 없이 글자만 */
+.review-pending { padding: 9px 16px; }
+.review-pending-link { flex: none; padding: 0; border: 0; background: none; color: var(--red); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.review-pending-link::after { content: " ›"; }
+.review-pending-link:hover, .review-pending-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.review-pending { background: #f4f4f5; }
+
+/* 확인 창 (브라우저 기본 confirm 대신): 작게, 제목 · 설명 · 오른쪽 아래 취소/확인 */
+.confirm-dialog { width: min(360px, calc(100vw - 32px)); }
+.confirm-dialog .settings-body { padding: 24px 24px 20px; }
+.confirm-dialog-title { margin: 0; font-size: 17px; font-weight: 700; color: var(--ink); }
+.confirm-dialog-text { margin: 8px 0 0; font-size: 14px; line-height: 1.55; color: var(--soft); }
+.confirm-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+.confirm-dialog-actions .button { min-width: 72px; }
+.confirm-dialog-danger { background: var(--red); border-color: var(--red); color: #fff; }
+.confirm-dialog-danger:hover { background: #a8362a; border-color: #a8362a; }
+.confirm-dialog .settings-body:focus { outline: none; }
+
+/* 보드 사진 수: [집] 2  [별] 5 (내 공간 · 취향) */
+.photo-kind-counts { display: inline-flex; align-items: center; gap: 12px; }
+.photo-kind-count { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.photo-kind-count.home .kind-icon { color: var(--red); }
+.photo-kind-count.style .kind-icon { color: #e0a43a; }
+
+/* 내 리뷰 카드: 카드 자체는 눌리지 않는다 (휴지통·연필 버튼으로만) */
+.review-grid .review-card-open { cursor: default; }
+.review-grid .review-card:not(.focused):hover { border-color: var(--line); }
+/* 리뷰 창·구매 기록의 브랜드·상품명 링크 */
+.eyebrow-link { color: inherit; text-decoration: none; }
+.eyebrow-link:hover, .eyebrow-link:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
+.review-editor-link { color: inherit; text-decoration: none; }
+.review-editor-link:hover, .review-editor-link:focus-visible { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+
+/* 구매 기록 카드: 위 띠(날짜·배송 단계)를 카드 테두리 위에 딱 붙이고(둥근 모서리는 overflow 로 같이),
+   띠·상품 줄·위 안내의 오른쪽 끝(배송 조회 · 다시 담기/리뷰 · 첫 상품부터 쓰기)을 같은 선에 맞춘다 */
+.orders .order-group { padding: 0 16px 6px; }
+.orders .order-head { margin: 0 -16px; padding: 12px 16px; }
+.orders .review-pending { padding-left: 17px; padding-right: 17px; }
+/* 사진 수 아이콘에 마우스를 올리면(키보드 포커스도) 바로 뜨는 말풍선 */
+.photo-kind-counts[data-tip] { position: relative; cursor: default; outline: none; }
+.photo-kind-counts[data-tip]::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 8px); z-index: 20; padding: 6px 10px; border-radius: 8px; background: #2a1b19; color: #fff; font-size: 12px; font-weight: 500; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(-2px); transition: opacity 0.12s, transform 0.12s; }
+.photo-kind-counts[data-tip]:hover::after, .photo-kind-counts[data-tip]:focus-visible::after { opacity: 1; transform: none; }
+
+/* 브랜드 링크: 평소엔 글자만, 올리면 밑줄 */
+.eyebrow-link { text-decoration: none; cursor: pointer; }
+.eyebrow-link:hover, .eyebrow-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+/* 내 리뷰 카드의 상품명 (두 줄까지, 누르면 상품 페이지) */
+.review-card-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--ink); text-decoration: none; }
+.review-card-name:hover, .review-card-name:focus-visible { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+
+/* 리뷰 쓰기·수정 창 정리: 상품은 옅은 회색 상자, 항목 제목 왼쪽 끝 맞춤, 글자 수는 가볍게,
+   아래는 구분선 + [삭제(왼쪽, 글자)] … [취소] [저장] */
+.review-editor .settings-body { gap: 20px; }
+.review-editor-product { padding: 12px 14px; border-radius: 12px; background: #f7f5f4; }
+.review-editor-thumb { width: 56px; height: 56px; border: 1px solid var(--line); background: #fff; }
+.review-editor-name { margin-top: 3px; line-height: 1.45; }
+.review-editor-field legend { padding: 0; margin-bottom: 10px; }
+.review-editor-field legend, .review-editor-legend { font-size: 14px; font-weight: 700; }
+.star-picker { margin-left: -2px; }
+.star-picker button { font-size: 30px; }
+.star-picker-label { font-size: 13px; color: #9a8f8a; }
+.review-editor-legend .muted { font-size: 12.5px; font-weight: 400; color: #9a8f8a; }
+.review-editor-legend .ok { color: #9a8f8a; }
+.review-editor-field input { height: 42px; padding: 0 13px; border-radius: 10px; }
+.review-editor-field textarea { min-height: 140px; padding: 11px 13px; border-radius: 10px; }
+.review-editor-actions { align-items: center; margin-top: 2px; padding-top: 16px; border-top: 1px solid var(--line); }
+.review-editor-actions .button { min-width: 84px; justify-content: center; }
+.review-editor-delete { margin-right: auto; padding: 6px 2px; border: 0; background: none; color: #9a8f8a; font: inherit; font-size: 13px; cursor: pointer; }
+.review-editor-delete:hover, .review-editor-delete:focus-visible { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }

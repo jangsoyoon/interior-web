@@ -17,7 +17,15 @@ export interface ReviewerSummary {
 export interface ReviewerExploration {
   reviewer: ReviewerSummary;
   modelVersion: string | null;
-  history: { product: ProductSummary; rating: number | null; title: string; reviewedAt: string }[];
+  /** body: 내 리뷰(/me/reviews)에서만, 본문이 적재돼 있으면. hidden: 내가 지운 리뷰 (구매 기록에는 산 상품으로 남는다) */
+  history: {
+    product: ProductSummary;
+    rating: number | null;
+    title: string;
+    reviewedAt: string;
+    body?: string | null;
+    hidden?: boolean;
+  }[];
   recommendations: { product: ProductSummary; score: number }[];
   /** 취향이 비슷한 리뷰어들이 높게 평가한 상품 (리뷰한 적 없는 품목 먼저) */
   fromSimilar: { product: ProductSummary; score: number; likedBy: number }[];
