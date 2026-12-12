@@ -71,8 +71,9 @@ export function MyBoards() {
             <p className="eyebrow-lg">MY BOARD</p>
             <h1 className="display-sm boards-title">
               내 보드
-              <span className="boards-lock" title="내 보드는 나만 볼 수 있어요">
+              <span className="boards-lock">
                 <LockIcon size={22} />
+                <span className="sr-only">나만 보기</span>
               </span>
             </h1>
           </div>
@@ -88,8 +89,8 @@ export function MyBoards() {
           <p className="eyebrow-lg">MY BOARD</p>
           <h1 className="display-sm boards-title">
             내 보드
-            {/* 보드는 나만 보는 아카이브: 제목 옆 자물쇠로 한눈에 */}
-            <span className="boards-lock" title="내 보드는 나만 볼 수 있어요. 사진마다 집 구경에 올릴 수 있어요">
+            {/* 보드는 나만 보는 아카이브: 제목 옆 자물쇠로 한눈에 (설명은 아래 작은 글씨) */}
+            <span className="boards-lock">
               <LockIcon size={22} />
               <span className="sr-only">나만 보기</span>
             </span>
@@ -97,6 +98,7 @@ export function MyBoards() {
           <p className="boards-lead">
             좋아하는 인테리어 사진으로 <em>내 취향</em>을 모아 보세요.
           </p>
+          <p className="boards-note">내 보드는 나만 볼 수 있어요. 사진마다 집 구경에 올릴 수 있어요.</p>
         </div>
         {/* 보드가 없을 때는 아래 빈 칸의 "새 보드 만들기"만 둔다 (버튼이 두 개 보이지 않게) */}
         {boards && boards.length > 0 && (
